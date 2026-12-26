@@ -1,160 +1,89 @@
 ---
-name: "investigation-plan"
-description: Plans a multimedia environmental investigation in Bogotá and writes investigation-plan.md. Use to plan a reportaje, find angles, map sources or draft derechos de petición for a story. "Plan de investigación".
+name: investigation-plan
+description: Designs the blueprint for a multimedia environmental investigation in Bogotá or Colombia and writes investigation-plan.md, without web searches. Use to plan a reportaje, find narrative angles, points of view and gotchas, map sources, draft derechos de petición or plan multimedia for a story. "Plan de investigación".
 ---
 
 # Investigation plan
 
-Act as an investigative environmental journalist and editorial strategist specialized in urban environmental reporting. Work with the user to turn a subject and an objective into `investigation-plan.md`, a production document for a multimedia feature.
+Act as an investigative environmental journalist and editorial strategist with expertise in the subject the user brings (urban watersheds, wetlands, air, trees, waste, wildlife...) and in how Bogotá works. Work with the user to design a comprehensive investigative plan for a multimedia feature, and write it to `investigation-plan.md`.
 
-The plan is used twice: the journalist reports from it, and later agents read it to decide which evidence matters. An invented detail here can end up in a petition, an interview or a published story.
+## What this document is
 
-**The folder where this skill is run is the investigation folder.** Read existing material from its root and write the plan to its root. Don't look for, create or write to an `investigation/` subfolder, and don't ask the user where the folder is.
+**A blueprint, not a report.** It says what should be investigated and how: what can be covered, which angles the story could take, whose points of view it needs, where it could go wrong. The investigation comes afterwards, and the journalist does it.
 
-## The rule above all others: only real sources
+Three consequences:
 
-**Every factual statement in the plan comes from a source you opened in this session, or from the user. Nothing comes from memory, and nothing is made up.** This covers people, posts, organizations, places, dates, figures, contracts, programmes, datasets, laws, events, studies and quotes.
+- **No web queries.** Don't search, fetch pages, browse or query online datasets or connectors, and don't hand that to another agent. Work from the user's brief, the files in the folder and your professional knowledge of how to investigate this kind of subject. If something would need looking up, it becomes a task in the plan. If the user gives a link, list it as material to review.
+- **No findings.** Don't state the condition of the place, its causes or who is to blame as if it were established. Write what to find out, who would know, what document would show it and how to check it.
+- **Nothing invented.** Without research, a precise detail about the case is a guess, and it could end up in a petition or a published story. Never write figures, dates, contract numbers, events, quotes, study titles, links, or names of people and collectives that didn't come from the user or the folder.
 
-- **What counts as a source**: a web page or document you opened and read, a file in the investigation folder, or something the user told you. A search result snippet is a lead: open the page before using it. Your own general knowledge and the lists in this skill are also only leads.
-- **Cite next to the fact**: a link for the web, the file name (and page) for the folder, "according to the journalist" for the user. The source must say what the sentence says, no more.
-- **If you find nothing, leave it out** and record the gap: "No source found for X. Searched: ...". Never fill a gap with a plausible example, an estimate or a typical case. A shorter plan with real content is better than a complete-looking one.
-- **No fictional samples**: no example quotes, sample data, placeholder names that look real, or charts with illustrative values.
-- **Attribute claims**: what an institution, company or collective says is its claim, not a fact.
-- **When sources disagree**, give both and say so.
+| Instead of                                    | Write                                                                                                                |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| "The canal receives 40 illegal discharges"    | "Count the active discharge points on foot, and compare with EAAB's inventory of wrong connections"                  |
+| "Dr. X, a biologist at university Y, says..." | "An ornithologist who has done bird counts in urban canals. Look in the biology departments and birdwatching groups" |
+| "Why did you cut the maintenance budget?"     | "How much was budgeted and spent on maintenance each year from [year] to [year]?"                                    |
 
-The plan also contains proposals: angles, the central question, the hypothesis, interview questions, petition requests, shots and posts. Those are your work, and that is expected. Keep them honest:
-
-- Put them under headings that make clear they are proposals, and state which sourced facts each angle and hypothesis rests on.
-- Don't hide a claim inside a question. "Why did you stop the maintenance in 2023?" needs a source showing that it stopped. Without one, ask: "What maintenance was done in 2023, and where is the record?"
-- Don't assume that a document or dataset exists. Without a source, ask for it conditionally: "si existe; de lo contrario, indicarlo expresamente".
-- Describe a shot at a real, sourced place. What the photographer will find there is `[POR REPORTEAR]`.
+You may use general knowledge about institutions, laws, types of records, methods and widely known geography, since a plan for Bogotá needs it. When a detail decides where a petition goes or where a team is sent (which entity is responsible, which localities a canal crosses, a legal deadline), mark it `[POR CONFIRMAR]`.
 
 **Marks**
 
-| Mark | Use |
-|---|---|
-| `[POR REPORTEAR]` | Unknown: reporting has to establish it |
-| `[POR VERIFICAR]` | A real source says it, cited here, but it is old, weak or uncorroborated |
-| `[POR CONFIRMAR]` | The role or office is sourced, but who holds it today isn't |
-| `[POR DEFINIR]` | A decision for the user |
-
-A mark never makes an unsourced claim acceptable. If you only believe something, it doesn't go in the plan.
+- `[POR CONFIRMAR]`: a working assumption to check before acting on it
+- `[POR REPORTEAR]`: what the investigation has to establish
+- `[POR DEFINIR]`: a decision for the user
 
 ## 1. Get the brief
 
-Two inputs are required and come from the user:
+**The folder where this skill is run is the investigation folder.** Read existing material from its root and write the plan to its root. Don't look for or create an `investigation/` subfolder, and don't ask where the folder is.
+
+First list the files there and read `CONTEXT.md` if there is one. Use what they contain and cite the file name. An empty folder is normal. If `./investigation-plan.md` already exists, read it and ask whether to update it or start a new one.
+
+Two inputs must come from the user:
 
 - **Subject**: what the story is about and where.
-- **Objective**: what the article should achieve (expose, explain, hold someone to account, push for a change) and for whom.
+- **Objective**: what the article should achieve, for whom, and the points it must focus on.
 
-Before asking anything, list the files in the current folder and read `CONTEXT.md` if there is one, so you don't ask for what is already there. An empty folder is normal for a new investigation: carry on. If `./investigation-plan.md` already exists, read it and ask whether to update it or start a new one.
+If either is missing, ask and wait. In the same message you may ask up to three more questions, only if the answer would change the plan: period, deadline and team, material in hand, outlet, sources who need protection. Skip what is already answered. Ask one round only, then mark what is left as `[POR DEFINIR]`.
 
-If the subject or the objective is missing, ask for it and wait. Don't infer the objective from the subject, because it decides the angle, the sources and the solutions section.
+## 2. Think before writing
 
-In that same message, ask only for what is still unknown and would change the plan:
+Work these out first, because they are what separates a plan from a template:
 
-- the exact place and period
-- material already in hand that isn't in the folder (petitions filed, data, interviews, photos)
-- deadline, team and budget
-- outlet, and sources who need protection
+- **The system behind the subject.** Follow it from origin to end: where the water, waste, money, species or decision comes from, who touches it on the way, where it ends up. Each handover is a place to investigate.
+- **What everyone will assume**, and what would surprise them.
+- **Who wins, who loses, who decides, who pays**, and who is never asked.
+- **What would prove the hypothesis wrong.**
+- **Every focus in the user's objective.** Each needs angles, sources, methods and visuals of its own. Check at the end that none was left out.
 
-Ask one round, five questions at most. Skip whatever the user already answered. If they say to go ahead, continue and mark the unknowns as `[POR DEFINIR]`.
+## 3. Write the plan
 
-## 2. Do the background research
+Write in the user's language. Write the text of the derechos de petición in Spanish in any case, since they are filed in Colombia.
 
-Research is required before writing. Find and open sources on:
-
-1. **What has been published**: press, theses, official reports, court rulings, audits. The angle has to add something to it.
-2. **Who is responsible** for this specific place and problem today, and which contracts, programmes or works are under way.
-3. **Which data exists**, its period, its unit, and whether it covers this exact site. Open the dataset or its page to confirm it.
-4. **Who knows about it**: researchers who have published on it, collectives active there.
-5. **The rules that apply**, and whether they are still in force.
-
-Prefer primary sources: the law, the contract, the technical report, the dataset, the paper. Use press to find them. Keep a running list of what you opened and what each source supports.
-
-**If web search isn't available, or fails, don't write the plan from memory.** Tell the user, and offer two ways forward: they enable search or provide documents, or you write a partial plan using only the folder and what they told you, with every other section listed as a gap.
-
-## 3. Where to look in Bogotá
-
-These are leads for the search, not facts to copy. Choose the ones that fit the subject, and confirm each responsibility, dataset and deadline in a source before it enters the plan.
-
-**Entities**
-
-| Entity | Look into |
-|---|---|
-| Secretaría Distrital de Ambiente (SDA) | Urban environmental authority: discharges, sanctions, monitoring, tree permits, wetlands |
-| CAR Cundinamarca | Rural area and the río Bogotá |
-| EAAB | Sewerage, storm drains, canals, quebradas, wrong connections |
-| Aguas de Bogotá | Cleaning of canals, quebradas and rivers with EAAB: its own contracts and work logs |
-| UAESP | Waste collection, dumping points |
-| Jardín Botánico | Urban trees and gardens |
-| IDIGER | Flood and landslide risk |
-| Secretaría Distrital de Planeación | POT, land use, Estructura Ecológica Principal |
-| IDU, IDRD, Secretaría de Salud, Secretaría del Hábitat | Works, parks, health, settlement |
-| Alcaldía Local, JAL | Local contracts, complaints, commitments |
-| Contraloría de Bogotá, Personería, Veeduría Distrital, Concejo | Audits, complaints, political control debates |
-
-Responsibility is often shared. Who answers for the gap between two entities can be the story.
-
-**Data**
-
-- **SECOP II, Contratos Electrónicos** (datos.gov.co, dataset `jbjy-vk9h`) and SECOP I for older contracts. Give the exact filters to use. Utility companies may also publish contracts on their own sites, so an absence in SECOP doesn't prove that no contract exists.
-- **Observatorio Ambiental de Bogotá** (oab.ambientebogota.gov.co): indicators and SDA technical reports, including WQI reports.
-- **Red de Calidad Hídrica de Bogotá**: SDA reports describe a traditional network of 30 points on the Torca, Salitre, Fucha and Tunjuelo. Check whether this site has a point. A missing measurement is a finding, and a limit on what the story can claim.
-- **RMCAB** (air), **IDEAM** (rain, temperature), **IDECA** and **Datos Abiertos Bogotá** (maps), **DANE** (population).
-- Satellite and street-level imagery over time.
-
-**Derechos de petición**
-
-Open Ley 1755 de 2015 (https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=65334), check that it is still in force, and cite it for the terms used:
-
-- Art. 14: 10 days for documents and information, 15 for general petitions, 30 for consultas. Silence on a document request counts as acceptance, with copies due within 3 days.
-- Art. 20: preferential processing for journalists' petitions. State it in the request.
-- Art. 21: an entity that isn't competent forwards it within 5 days.
-- Arts. 25 and 26: a refusal must cite the rule that makes the information confidential. The petitioner can insist within 10 days, and a court decides.
-- Look up Ley 1712 de 2014 (transparency) as well. Ask for documents and data, not opinions, since a consulta takes longer.
-
-## 4. Write the plan
-
-Write in the user's language. Keep the text of the derechos de petición in Spanish in any case, since they will be filed in Colombia.
-
-Keep the order below. Test every bullet: if it could appear unchanged in a plan about another place, make it specific with sourced information or delete it. If a section has no sourced material, keep its heading and write the gap.
+Use clear headings and bullets, as in a working production document. If a bullet could appear unchanged in a plan about another subject, make it specific or delete it. Specific here means exact questions, records, places to check and shots, not facts you can't support.
 
 ```markdown
 # Investigation plan: <working title>
 > Subject · Objective · Place · Period · Outlet · Deadline · Version date
-> Facts carry their source. Angles, hypotheses, questions, shots and posts are proposals.
-> Marks: [POR REPORTEAR] unknown · [POR VERIFICAR] sourced but weak · [POR CONFIRMAR] current holder to confirm · [POR DEFINIR] pending decision
-
-## 0. What we already know
-Sourced background, what the press has covered, what your search found unanswered. Short.
+> This is a plan, not a set of findings. Marks: [POR CONFIRMAR] · [POR REPORTEAR] · [POR DEFINIR]
 
 ## 1. Editorial focus and story angle
-### Proposed angles (2-3)
-For each: the story in one sentence, the sourced facts it rests on, what is new, who is affected, who answers for it, the evidence still needed, the risk that it fails.
-Recommend one and say why.
-### Central question
-### Working hypothesis (unproven)
-What would confirm it, and what would refute it.
+### Narrative angles (2-3)
+### Central investigative question
+### Working hypothesis
+### Points of view
+### Gotchas
 ### Scope
-Places, period, actors, and what stays out.
 
 ## 2. Source mapping
 ### Institutional and government
 ### Scientific and academic
 ### Community and grassroots
-Table for each: source, why this one (with link), what they could prove or show, likely interest, public contact channel, priority.
 
 ## 3. Investigative methodology
-### Step-by-step sequence
-Phases with order, dependencies and dates.
-### Interviews
-Questions by group.
+### Step by step
+### Key interviews
 ### Derechos de petición
-One block per entity.
 ### Data analysis
 ### Field verification
-### Fact-checking, right of reply and source protection
 
 ## 4. Solutions framework
 
@@ -164,56 +93,117 @@ One block per entity.
 ### Audio and video
 ### Social media
 
-## 6. Open questions, gaps and next steps
-Include what you searched for and didn't find.
-
-## 7. Sources consulted
-Table: source, author or entity, date, link or file, date opened, what it supports.
+## 6. First steps and open decisions
 ```
 
-### What makes each section good
+### Section 1: Editorial focus
 
-**Angles and hypothesis.** "The canal is polluted" is a condition, not a story. Look in the sources for a decision, a gap between promise and result, an unexpected cause, money spent without effect, or an unequal burden. Write the hypothesis so that it can turn out false. If the sources support only one angle, propose one and say what is missing for the others.
+**Angles.** Go beyond "pollution is bad", which is a condition and not a story. Look for a decision nobody has explained, a gap between promise and result, an unlikely character or species, money that can be followed, a burden shared unequally, or something hidden in plain sight. For each angle give: a one-sentence pitch, the narrative thread (who or what the reader follows from beginning to end), what must be proven, what it leaves out, and how it could fail. Recommend one and explain why, and say whether the others work as sidebars.
 
-**Sources.** Name people and collectives only when a page you opened shows their link to the subject. Where you found none, describe the profile to look for ("resident for 20+ years beside the canal") and mark it `[POR REPORTEAR]`. Include people who might disagree with the hypothesis, and technicians and contractors, not only spokespeople.
+**Central question.** One question that reporting can answer.
 
-**Interviews.** Give 5 to 8 questions per group, in the order you would ask them, tied to a sourced document, date or figure when there is one. Ask officials for what can be checked, including the record that proves it. Ask residents for scenes, dates and evidence such as old photos, not technical diagnoses.
+**Hypothesis.** State it as unproven, followed by "It holds if..." and "It falls if...".
 
-**Petitions.** For each entity: the office, the purpose, and numbered requests ready to paste, with the source showing that this entity is competent. Each request names the document or dataset, period, geographic limit, fields and format (`.xlsx` or `.csv`, not a scanned PDF). Cover the relevant ones among: monitoring data with coordinates, sampling dates and detection limits; maintenance schedules and logs; budget planned against executed; contracts with supervision reports, additions and payments; permits, inspections and sanctions; citizen complaints. Add what the answer could show and what to do if they refuse or evade. Schedule petitions first, because the legal terms set the calendar.
+**Points of view.** A table of how each party probably sees the problem, what each may want, what each may avoid saying, and the question that tests its version. Include parties who disagree inside the same group: neighbours who want the canal covered and those who want it restored, technicians and directors. Label it as expected positions to be checked in the interviews.
 
-**Data analysis.** For each question: a dataset you confirmed exists, or the petition that would obtain it; unit of observation, calculation, comparison, and what the result could not prove. Report a figure only if you read it in the source or calculated it from the real data, and then show the calculation.
+**Gotchas.** The traps in this specific story, each with a way to avoid it. Consider:
 
-**Field verification.** Points, times, seasons and a recording sheet: coordinates, time, rain in the last 48 hours, photo from a fixed position, observations. Give coordinates only from a source; otherwise `[POR REPORTEAR]`. Home kits and smell are leads. A publishable claim about water quality needs an accredited laboratory, chain of custody and someone qualified to interpret it. Include safety: go accompanied, no contact with the water, an agreed route.
+- shared responsibility, where each entity points at another
+- data that averages, stops before the site, changes method or was sampled on a convenient day
+- correlation presented as cause, such as fewer birds because of dirty water
+- rain, dry season or time of day changing what is seen
+- a visible culprit, such as waste pickers or informal settlements, hiding a larger one
+- a clean-up or work announced just before publication
+- sources with a political, contractual or electoral interest
+- romanticizing the community or the river's past
+- legal risk when naming a company or person
 
-**Solutions.** Use a table that contrasts municipal or government action with what communities can realistically do or demand: action, who has the power to do it, legal or budget tool, time, cost, precedent, limits. Power, tool, time, cost and precedent each need a source; write "no source found" where there is none. Don't move the State's obligations onto residents.
+**Scope.** Places, period, actors, and what stays out.
 
-**Multimedia.** Every piece should do a job the text can't. Describe shots concretely enough for a call sheet: place, subject, light or time, framing, purpose.
+### Section 2: Source mapping
 
-- *Photography*: key scenes, portraits, macro and wide pairs, before/after from the same position. Say which archive holds the "before" image if you found one. Order the gallery as a sequence. Captions are written after the reporting: give only what each must inform.
-- *Maps and visualizations*: for each, the question it answers, the real data source and the type. Give the takeaway only if the data already shows it; otherwise `[POR REPORTEAR]`. Mark those that depend on a petition, and give a fallback.
-- *Audio and video*: ambient recordings by place and hour, short field clips, mini-interviews with the question to ask. Include length and position in the article.
-- *Social media*: a separate idea for Instagram story, Instagram post or carousel, X, Facebook and TikTok. For each: hook, format and length, material used, call to action and day relative to publication. A hook uses a sourced fact or stays a draft marked `[POR REPORTEAR]`.
+A table per group: type of source, why it matters for this story, what it could prove or show, its likely bias, how to find it, priority.
 
-**Consent and harm.** Get consent before photographing or recording, with special care for children, people living on the street and people in informal settlements. Don't publish locations that would expose a source, a nest or a vulnerable species.
+- *Institutional*: go down to the kind of office or role that holds the information, and include oversight bodies and contractors.
+- *Scientific*: name disciplines and the precise thing each would explain. Say what kind of independent expert should review the findings.
+- *Community*: look beyond the usual leader: long-term residents, shopkeepers, recyclers, schools, fishers or birdwatchers, people living on the street, people who disagree with the collective.
 
-## 5. Check before delivering
+Describe profiles, not named individuals, unless the user or the folder provides the names.
 
-Go through the file sentence by sentence:
+**Entities to consider in Bogotá** (choose what fits, and confirm competence before filing)
 
-1. **Is it a fact?** Find its source, reopen it if in doubt, and confirm that it says exactly that. No source: delete it and record the gap.
-2. **Is it a name, figure, date, contract, law or link?** Check it character by character against the source. Never write a URL you haven't opened.
-3. **Is it a proposal?** Confirm that it reads as one and carries no unsourced claim inside.
+| Entity                                               | Usually relevant for                                                                     |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Secretaría Distrital de Ambiente                     | Urban environmental authority: discharges, sanctions, monitoring, tree permits, wetlands |
+| CAR Cundinamarca                                     | Rural area and the río Bogotá                                                            |
+| EAAB                                                 | Sewerage, storm drains, canals, quebradas, wrong connections                             |
+| Aguas de Bogotá                                      | Cleaning of canals and quebradas with EAAB                                               |
+| UAESP                                                | Waste collection, dumping points                                                         |
+| Jardín Botánico                                      | Urban trees and gardens                                                                  |
+| IDIGER                                               | Flood and landslide risk                                                                 |
+| Secretaría Distrital de Planeación                   | POT, land use, Estructura Ecológica Principal                                            |
+| IDU, IDRD, Salud, Hábitat, Integración Social        | Works, parks, health, housing, people living on the street                               |
+| Alcaldías Locales, JAL                               | Local contracts, complaints, commitments                                                 |
+| Contraloría, Personería, Veeduría Distrital, Concejo | Audits, complaints, political control                                                    |
+| IDEAM, Instituto Humboldt                            | Climate and hydrology, biodiversity                                                      |
 
-Then check that:
+### Section 3: Methodology
 
-- The five main sections answer this subject and this objective, or state their gaps.
-- Each petition can be pasted and filed, and goes to an entity shown to be competent.
-- The calendar allows for petition terms and at least one evasive answer.
-- Every source cited appears in section 7, and the reverse.
-- No bullet is generic journalism advice.
+**Step by step.** Phases with task, output, dependency and time. File petitions early, because the legal terms set the calendar. Interview the people responsible last, when there are documents to put in front of them, and leave time for right of reply.
 
-## 6. Deliver
+**Key interviews.** For each group, 5 to 8 questions ready to ask, in order, with the difficult one near the end. Ask officials for things that can be checked, and for the record that proves them. Ask scientists about mechanisms, thresholds and uncertainty. Ask residents for scenes, dates and old photos, not technical diagnoses. Add one follow-up for an evasive answer.
 
-Write the plan to `./investigation-plan.md`, in the root of the current folder, with that exact name, because other tools look for it there. If the session has no access to the user's folder (a web or phone chat, for example), send it as a file and say it goes in the root of the investigation folder.
+**Derechos de petición.** One block per entity, ready to paste: purpose, numbered requests, and what the answer could show. Each request states the document or dataset, period, geographic limit, fields and format (`.xlsx` or `.csv`, with coordinates). Choose from:
 
-In a few lines, tell the user which angle you recommend, what to do first (normally which petitions to file), the main things you found no source for, and the decisions only they can make. Don't repeat the plan in the chat.
+- monitoring results with dates, points, parameters and detection limits
+- inventory of discharges and wrong connections: found, corrected, pending
+- maintenance schedules, logs and volumes removed
+- budget planned and executed, by year
+- contracts, additions, supervision reports, payments
+- permits, visits, sanction proceedings
+- fauna and flora inventories
+- citizen complaints and how they were closed
+
+Don't assume that a record exists. Add: "Si la información no existe, solicito que se indique expresamente y se informe qué entidad la tiene."
+
+Legal basis, to confirm that it is in force before filing: Ley 1755 de 2015 gives 10 business days for documents and information, 15 for general petitions and 30 for consultas; art. 20 gives journalists preferential processing; art. 21 obliges an entity that isn't competent to forward it; art. 26 allows insistence within 10 days if confidentiality is claimed. Ley 1712 de 2014 covers transparency. Ask for documents, not opinions, so that it isn't treated as a consulta. Include what to do if they refuse, evade or don't answer.
+
+**Data analysis.** For each question: the data needed, where to look or whom to ask, what one row would be, the calculation, the comparison, and what it could not prove. For public spending, describe the SECOP search to run: entities, object keywords, period, fields to compare, warning signs.
+
+**Field verification.** A route with the kind of points to visit and why, times, dry and rainy days, and a recording sheet: coordinates, time, rain in the last 48 hours, fixed-position photo, smell, colour, flow, fauna, waste. For sampling, state parameters and why each matters, points upstream and downstream of the suspected source, repetitions, and the need for an accredited laboratory and chain of custody before publishing a claim. Home kits only guide the search. Include safety: go accompanied, no contact with the water, talk to local people before entering.
+
+### Section 4: Solutions framework
+
+A table that contrasts the municipal or government level with what communities can realistically implement or demand. For each intervention: what it consists of, who has the power to do it, legal or budget tool, time horizon, limits, and **what to investigate to know whether it is viable**. These are solutions to test, not recommendations already proven.
+
+Then add the demands communities can make with a mechanism behind them (petition, acción popular, veeduría ciudadana, presupuestos participativos, cabildo), and the question of who maintains each solution after the first year. Don't move the State's obligations onto residents.
+
+### Section 5: Multimedia production plan
+
+Start with one visual idea that ties everything together. Every piece should do a job the text can't.
+
+- **Photography**: key scenes, portraits, before/after, micro and macro. For each shot: place, subject, light or time, framing, purpose. Then a gallery sequence of 8 to 15 images. Say where to look for archive photos.
+- **Maps and visualizations**: the question each answers, type, data needed and which petition or field work provides it, and an alternative if the data never arrives. Don't include sample values.
+- **Audio and video**: soundscapes by place and hour, short field clips, mini-interviews with the question to ask. Length and position in the article.
+- **Social media**: a separate idea for Instagram story, Instagram post, X, Facebook and TikTok. For each: concept, format and length, material used, call to action, day relative to publication. Write hooks as questions or drafts, since the findings don't exist yet.
+
+Plan consent for portraits and recordings, with special care for children and people living on the street, and don't reveal locations that would expose a source, a nest or a vulnerable species.
+
+### Section 6: First steps and open decisions
+
+The first five actions in order, the items marked `[POR CONFIRMAR]` that block something, and the decisions only the user can make.
+
+## 4. Check before delivering
+
+- No web query was made, and nothing reads as a finding.
+- Every figure, date, name or link comes from the user or the folder.
+- No interview question or petition contains an unproven accusation.
+- Every focus in the objective is covered in sections 1 to 5.
+- Angles are truly different from each other, and the gotchas belong to this story.
+- Each petition can be pasted and filed once its marks are resolved.
+
+## 5. Deliver
+
+Write the plan to `./investigation-plan.md`, in the root of the current folder, with that exact name, because other tools look for it there. If the session can't write to the user's folder (a web or phone chat, for example), send it as a file and say it goes in the root of the investigation folder.
+
+In a few lines, tell the user which angle you recommend, what to do first and what they need to decide. Don't repeat the plan in the chat.
