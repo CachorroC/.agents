@@ -1,6 +1,6 @@
 ---
 name: investigation-draft
-description: Writes investigation-draft.md, the first narrative draft of a journalistic investigation, by crossing investigation-plan.md (the route) with CONTEXT.md and the files in the folder (the evidence). Traces how each source answers the plan's question, tells the findings in readable, cited prose, and specifies which visualizations to build and how. Use whenever the user wants to turn an investigation folder into a draft, report, reportaje or story, answer the investigation question, cross sources with the plan, see what evidence supports each point or what is missing, or decide what charts and maps the collected data allows, even if they don't name the files. Also updates an existing draft with new evidence. Also in Spanish - "redacta el borrador", "escribe el reportaje", "cruza las fuentes con el plan", "responde la pregunta de investigación", "qué visualizaciones puedo hacer con estos datos". Not for planning an investigation (investigation-plan) or summarizing its files (investigation-context).
+description: Writes investigation-draft.md, the first narrative draft of a journalistic investigation, by crossing investigation-plan.md (the route) with CONTEXT.md and the files in the folder (the evidence). Traces how each source answers the plan's question, tells the findings in readable, cited prose, and specifies which visualizations to build and how. Use to turn an investigation folder into a draft, report, reportaje or story, answer the investigation question, cross sources with the plan, see what is missing, or decide what charts and maps the data allows, even if the files aren't named. Run again when new files arrive or something pending is answered, to find what is new, resolve open items and update the draft. Also in Spanish - "redacta el borrador", "escribe el reportaje", "cruza las fuentes con el plan", "responde la pregunta de investigación", "qué visualizaciones puedo hacer con estos datos". Not for planning an investigation (investigation-plan) or summarizing its files (investigation-context).
 ---
 
 # Investigation draft
@@ -30,7 +30,7 @@ python3 <skill-dir>/scripts/draft_tools.py status "<folder>"
 - **New, changed or missing files**: CONTEXT.md is out of date. Update it with `investigation-context` before drafting, or the draft will silently ignore the newest evidence.
 - **Inventory**: the script counts files per folder, at any depth. All of them are in play, whatever the folder is called; "anexos", "old" or "varios" often hide the document that matters.
 - **Media list**: CONTEXT.md doesn't cover photos, audio or video. You will handle them in step 2.
-- **`investigation-draft.md` already exists**: update it in place (step 7). It is a product, never evidence. When CONTEXT.md is updated, its row, if it has one, should read "not relevant to the question: generated draft", because otherwise the story ends up confirming itself.
+- **`investigation-draft.md` already exists**: this is an update. Go to step 7, which says what to do with steps 2 to 6. It is a product, never evidence. When CONTEXT.md is updated, its row, if it has one, should read "not relevant to the question: generated draft", because otherwise the story ends up confirming itself.
 
 If the script can't run, make the same comparisons by hand. If the plan's question differs from the one in CONTEXT.md section 1, say so and use the plan's: facts relevant to the new question may have been left out, so CONTEXT.md needs updating.
 
@@ -86,6 +86,7 @@ Write in the plan's language and translate the headings below into it. For a lon
 ## 5. What each source contributes
 ## 6. Before publishing
 ## 7. Sources
+## 8. Update log (only after the first update)
 ```
 
 ### 1. The answer so far
@@ -126,7 +127,7 @@ This is the first sketch of what readers will see. Follow the plan's recommended
 | Sources in conflict | Give both versions and what would settle it |
 | Computed by you | State it with its limits, and mark `[calc]` |
 | Request unanswered or evaded | Report the silence as a fact: what was asked, when, and what came back |
-| No evidence | `[POR REPORTEAR: what is missing]`, in the place where it belongs |
+| No evidence | `[POR REPORTEAR P#: what is missing]`, in the place where it belongs |
 
 **Limits that protect the story and people**
 
@@ -134,7 +135,7 @@ This is the first sketch of what readers will see. Follow the plan's recommended
 - Nothing invented: no scenes, weather, gestures, thoughts, quotes or transitions that imply a fact. Quotes are exact, in their original language.
 - A conclusion is only as good as the data under it. If two sources dispute how complete a dataset is, everything calculated from it carries that doubt, and the story has to say so there, not only in section 6.
 - Correlation isn't cause. Say what coincides and what would be needed to prove more.
-- Don't attribute a crime or wrongdoing beyond what a document or authority establishes. When someone is implicated, include their response, or mark `[POR REPORTEAR: derecho de réplica de ...]`.
+- Don't attribute a crime or wrongdoing beyond what a document or authority establishes. When someone is implicated, include their response, or mark `[POR REPORTEAR P#: derecho de réplica de ...]`.
 - Respect `[OFF THE RECORD]`, embargoes and consent. Off-the-record material stays out of the story; in section 6 you may say that a lead needs another source, without revealing its content or origin. Use the codes the files give for protected people, and leave out details that identify them, including in photo descriptions.
 
 End with the plan's solutions framework if there is evidence for it: what is viable, for whom, and what is still untested.
@@ -149,7 +150,7 @@ One or two sentences per source, in prose, grouped by the route question it answ
 
 ### 6. Before publishing
 
-In order of how much they could change the story:
+A numbered list, `P1`, `P2`..., in order of how much each item could change the story. Repeat the number in the mark in the text: `[POR REPORTEAR P2: ...]`. The numbers let a later run find each question and close it, so never reuse or renumber them:
 
 - unresolved conflicts and claims with a single source
 - gaps, each with the concrete step that closes it: which petition, interview, visit or calculation
@@ -177,10 +178,56 @@ The script can't judge meaning, so reread for what it misses:
 
 ## 6. Deliver
 
-Write the file to the folder root. If the session can't write there, send the file and say where it goes. Don't change the plan, CONTEXT.md or the source files.
+Write the file to the folder root. As the last edit, once the check passes, record what it was built from:
+
+```bash
+python3 <skill-dir>/scripts/draft_tools.py stamp "<folder>"
+```
+
+This adds a comment at the end of the draft, invisible when it is rendered, with every file and its fingerprint. The next run needs it to know what is new. If you edit the draft again, stamp it again. If the session can't write there, send the file and say where it goes. Don't change the plan, CONTEXT.md or the source files.
 
 In a few lines, tell the user the answer to the question and how firm it is, the findings the plan didn't foresee, the gaps that matter most, and any decision that is theirs. Don't repeat the draft.
 
 ## 7. Updating a draft
 
-The journalist may have edited it by hand, so change only what the new evidence touches and keep their wording elsewhere. Go through the route again for the affected questions: new evidence can turn an *answered* into a *contradicted*, and then sections 1, 2, 3, 4 and 6 all change. If a hand edit clashes with the evidence, leave it and tell the user. Add under the header: `> Updated <date>: <what changed>`.
+Running the skill again on a folder that has a draft means one thing: bring what is new into it. New evidence often arrives precisely because section 6 asked for it, so an update has two jobs, adding what the new files say and closing what was open.
+
+**1. Find what is new.** `status` compares the folder, at every depth, with the record hidden at the end of the draft, and lists files that are new, changed, copied or removed, plus everything unresolved. Then:
+
+- If it says `NOTHING NEW`, tell the user that and stop, unless they asked for something else.
+- Update CONTEXT.md first with `investigation-context`, so that new files get their `[S##]`. Without that skill, add them by hand to the end of its index, continuing the numbering.
+- A file with the same content as one already used is not new evidence.
+- If the draft has no record, it comes from an older version. Treat as new whatever it never mentions, and number its section 6 items.
+
+**2. Read the new and changed files in full.** Read the new media too, including recordings that were pending and now have a transcript.
+
+**3. Test every open item against the new evidence.** Go through section 6 and the marks in the text one by one, not only the item the user mentions, because one document can close several. Each ends as:
+
+| Result | What to do |
+|---|---|
+| Resolved | Rewrite the passage with the answer and its source, remove the mark, take the item out of section 6 and record it in section 8 |
+| Partly resolved | Add what is now known and narrow the item to what is still missing, with the same number |
+| Still open | Leave it. If the new evidence suggests a better way to close it, change the step |
+| New answer contradicts the draft | Correct the draft, and say so in section 8 |
+
+An answer from an interested party closes a request for comment, but it doesn't settle the fact by itself.
+
+**4. Carry the rest through the draft.** New evidence can also touch what seemed settled. Go through the route again (step 3) with the old and new sources together: a single-source claim may now be corroborated, or an *answered* may become *contradicted*. Then follow each change through every section: the answer, the route and its table, the story, calculations, visuals that can now be built or whose data grew, what each source contributes, the sources and the count in the header. A new figure in the story beside an old one in the summary is the typical mistake here.
+
+Weave the new material in where it belongs in the narrative. Don't append it as an "update" block: the reader of the story doesn't know there was an earlier version. If it changes the main finding or gives a better opening, propose the new structure to the user before rebuilding the story.
+
+**5. Protect what was there.** Edit in place. Keep the journalist's wording and the existing facts, unless the evidence corrects them. If a hand edit clashes with the evidence, leave it and tell the user. When a file was removed, find what rested only on it, mark it `[POR CONFIRMAR]` and tell the user instead of deleting it.
+
+**6. Record it.** Add `> Updated <date>: <n> new sources, <n> items resolved` under the header, and an entry at the top of section 8:
+
+```markdown
+## 8. Update log
+### <date>
+What arrived, and what it changes in the answer to the question, in two or three sentences.
+
+| Item | What was missing | What resolved it | What changed in the draft |
+|---|---|---|---|
+| P3 | ... | ... [S12 p. 4] | ... |
+```
+
+Then run steps 5 and 6. Tell the user what arrived, which items it closed, what is still open, and above all **whether the answer to the question changed**.

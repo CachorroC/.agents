@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Checks for investigation-draft.
 
-status <folder>  before writing: is CONTEXT.md up to date, and which media does it not cover?
+status <folder>  before writing: is CONTEXT.md up to date, which media does it not cover, and what is new since the last draft?
 check  <folder>  after writing: does investigation-draft.md match CONTEXT.md and the sources?
+stamp  <folder>  last step: record in the draft which files it was built from, so the next run knows what is new
 
-Only reads. Standard library; uses pdftotext for PDFs if it is installed.
+Only stamp writes, and only the hidden block at the end of the draft. Standard library; uses pdftotext for PDFs if it is installed.
 """
-import argparse, hashlib, os, re, shutil, subprocess, sys, unicodedata, zipfile
+import argparse, datetime, hashlib, os, re, shutil, subprocess, sys, unicodedata, zipfile
 from collections import defaultdict
 from pathlib import Path
 
@@ -24,6 +25,87 @@ UNUSED = re.compile(r"(?i)not relevant|irrelevant|superseded|no (es )?(relevante
 LIMITED = re.compile(r"(?i)off the record|on background|embargo|no consent|fuera de (registro|micr[oó]fono)|sin consentimiento|no citar|not for attribution|reserva de identidad")
 QUOTE = re.compile(r"“([^”]+)”|«([^»]+)»|\"([^\"\n]+)\"")
 NUM = re.compile(r"(?<![\w.,])\d[\d.,]*\d|(?<![\w.,])\d")
+
+
+STAMP = re.compile(r"\n*<!-- investigation-draft record\b.*?-->\s*", re.S)
+
+
+def split_draft(doc):
+    """(text without the record, {path: sha}, open items, sha of the text when it was stamped)"""
+    m = STAMP.search(doc)
+    body = STAMP.sub("\n", doc).rstrip() + "\n"
+    if not m:
+        return body, None, [], ""
+    rec = dict((l[9:], l[:8]) for l in m[0].splitlines() if re.match(r"[0-9a-f]{8} \S", l))
+    opened = re.search(r"^open: *(.*)$", m[0], re.M)
+    text = re.search(r"^text: *(\w+)$", m[0], re.M)
+    return body, rec, opened[1].split() if opened else [], text[1] if text else ""
+
+
+def section(doc, n):
+    m = re.search(rf"^## {n}\b.*?(?=^## |\Z)", doc, re.M | re.S)
+    return m[0] if m else ""
+
+
+def items(doc):
+    """Open items (section 6) and resolved items (rows of the log in section 8)."""
+    return (list(dict.fromkeys(re.findall(r"^\s*[-*]?\s*\**(P\d+)\b", section(doc, 6), re.M))),
+            list(dict.fromkeys(re.findall(r"^\|\s*\**(P\d+)\b", section(doc, 8), re.M))))
+
+
+def text_sha(body):
+    return hashlib.sha256(body.encode()).hexdigest()[:8]
+
+
+def snapshot(folder):
+    return {rel: sha(p) for p, rel in files(folder) if rel != DRAFT and p.suffix.lower().lstrip(".") not in QUIET}
+
+
+def since_draft(folder, idx):
+    body, rec, _, stamped = split_draft((folder / DRAFT).read_text("utf-8"))
+    print("\nUPDATE: a draft exists. What is new since it was written:")
+    if rec is None:
+        used = set(re.findall(r"\bS\d+\b", body))
+        late = [f"{k} {v['path']}" for k, v in idx.items() if k not in used]
+        print("  The draft has no record (older version), so changed files can't be detected. Sources in CONTEXT.md that it never names:")
+        print("\n".join("  - " + x for x in late) or "  - none")
+    else:
+        now = snapshot(folder)
+        sid, old = {v["path"]: k for k, v in idx.items()}, set(rec.values())
+        groups = {"new": [], "same content as a file already used (moved or copied, not new evidence)": [], "changed": [], "removed": []}
+        for x, h in now.items():
+            if x not in rec:
+                groups["same content as a file already used (moved or copied, not new evidence)" if h in old else "new"].append(x)
+            elif rec[x] != h:
+                groups["changed"].append(x)
+        groups["removed"] = [x for x in rec if x not in now and rec[x] not in now.values()]
+        any_new = False
+        for t, l in groups.items():
+            for x in l:
+                any_new = True
+                note = "" if t.startswith("same") else "the route may have changed" if x == PLAN else "" if x == CONTEXT else sid.get(x, "media" if x.lower().rsplit(".", 1)[-1] in MEDIA else "not in CONTEXT.md yet")
+                print(f"  - {t}: {x}" + (f" ({note})" if note else ""))
+        if not any_new:
+            print("  - NOTHING NEW: same files, same content")
+        print(f"  DRAFT EDITED BY HAND SINCE THEN: {'yes, keep those edits' if stamped != text_sha(body) else 'no'}")
+    s6 = [l.strip() for l in section(body, 6).splitlines() if l.strip() and not l.startswith("## ")]
+    print(f"UNRESOLVED IN THE DRAFT: {len(s6)} lines in section 6. Test each one against the new evidence:")
+    for l in s6:
+        print("  " + l[:240])
+    for n, l in enumerate(body.splitlines(), 1):
+        for m in re.findall(r"\[POR (?:REPORTEAR|CONFIRMAR)[^\]]*\]", l):
+            if not l.startswith(">"):
+                print(f"  line {n}: {m}")
+
+
+def stamp(folder, draft):
+    body = split_draft(draft.read_text("utf-8"))[0]
+    snap = snapshot(folder)
+    rows = "\n".join(f"{h} {x}" for x, h in snap.items())
+    draft.write_text(f"{body}\n<!-- investigation-draft record: files this draft was built from. Don't edit; the next run uses it to find what is new.\n"
+                     f"date: {datetime.date.today()}\ntext: {text_sha(body)}\nopen: {' '.join(items(body)[0])}\n{rows}\n-->\n", "utf-8")
+    print(f"recorded {len(snap)} files and {len(items(body)[0])} open items in {draft.name}")
+    return 0
 
 
 def norm(s):
@@ -155,12 +237,14 @@ def status(folder):
     print(f"MEDIA NOT COVERED BY CONTEXT.md: {sum(map(len, media.values()))}")
     for d, l in media.items():
         print(f"  - {d}/: {', '.join(l)}")
+    if (folder / DRAFT).exists():
+        since_draft(folder, idx)
     return 0
 
 
 def check(folder, draft):
     ctx = (folder / CONTEXT).read_text("utf-8")
-    doc, idx = draft.read_text("utf-8"), index(ctx)
+    (doc, rec, before, _), idx = split_draft(draft.read_text("utf-8")), index(ctx)
     lines, clines = doc.splitlines(), [l for l in ctx.splitlines() if not ROW.match(l)]
     fail, review, cache = [], [], {}
 
@@ -248,8 +332,20 @@ def check(folder, draft):
         if unseen:
             fail.append(f"media in {at or 'the root'} not mentioned: {', '.join(unseen)}; use them or list them as pending in section 6")
 
+    opened, solved = items(doc)
+    story = doc.replace(section(doc, 6), "").replace(section(doc, 8), "")
+    for x in dict.fromkeys(re.findall(r"\[POR (?:REPORTEAR|CONFIRMAR) (P\d+)", story)):
+        if x not in opened:
+            fail.append(f"{x} is still marked as pending in the text but " + ("the log says it was resolved" if x in solved else "is not in section 6"))
+    for x in before:
+        if x not in opened and x not in solved:
+            fail.append(f"{x} was open in the previous draft and has disappeared; keep it in section 6 or record in section 8 what resolved it")
+    for x in opened:
+        if x in solved:
+            review.append(f"{x} is both open (section 6) and in the log of resolved items; reopened, or resolved only in part?")
+
     marks = {m: len(re.findall(re.escape("[" + m), doc)) for m in ("POR REPORTEAR", "POR CONFIRMAR", "VISUAL")}
-    print(f"SOURCES: {len(used & set(idx))} of {len(idx)} used. MARKS: " + ", ".join(f"{v} {k}" for k, v in marks.items()))
+    print(f"SOURCES: {len(used & set(idx))} of {len(idx)} used. MARKS: " + ", ".join(f"{v} {k}" for k, v in marks.items()) + f". ITEMS: {len(opened)} open, {len(solved)} resolved")
     for t, l in ((f"FAILURES: {len(fail)}", fail), (f"TO REVIEW: {len(review)}", review)):
         print(t)
         for x in l:
@@ -262,7 +358,7 @@ def check(folder, draft):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["status", "check"])
+    ap.add_argument("cmd", choices=["status", "check", "stamp"])
     ap.add_argument("folder")
     ap.add_argument("--draft", help="draft path, if it isn't <folder>/investigation-draft.md")
     a = ap.parse_args()
@@ -275,4 +371,4 @@ if __name__ == "__main__":
     for p in (root / CONTEXT, d):
         if not p.exists():
             sys.exit(f"missing: {p}")
-    sys.exit(check(root, d))
+    sys.exit((stamp if a.cmd == "stamp" else check)(root, d))
