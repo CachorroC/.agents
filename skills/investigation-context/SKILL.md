@@ -1,6 +1,6 @@
 ---
-name: "investigation-context"
-description: Reads every document in a journalistic investigation or research folder (right-to-petition requests and responses, datasets, archives, institutional documents, interviews, focus groups, notes) and writes one dense, source-cited CONTEXT.md, so later agents don't re-read the raw files. Follows investigation-plan.md when it exists and updates an existing CONTEXT.md by reading only new or changed files. Use whenever the user asks to create, build, refresh or update a context file, build a knowledge base, summarize a docs or investigation folder, or prepare a folder for other agents, even if they never say "CONTEXT.md". Also in Spanish - "crea el contexto de la investigación", "resume la carpeta", "actualiza el CONTEXT.md", "arma la base de conocimiento".
+name: investigation-context
+description: Reads every document in a journalistic investigation or research folder and its subfolders (petitions and responses, datasets, archives, institutional documents, interviews, focus groups, notes) and writes one dense, source-cited CONTEXT.md, so later agents don't re-read the raw files. Follows investigation-plan.md if present. If CONTEXT.md already exists, updates it with new, changed or deleted files, reading only those. Identical copies are logged once. Use whenever the user asks to create, build, refresh or update a context file, says they added files to an investigation folder, wants a knowledge base or a docs folder summarized, or prepares a folder for other agents, even without saying "CONTEXT.md". Also in Spanish - "crea el contexto de la investigación", "resume la carpeta", "actualiza el CONTEXT.md", "agregué archivos nuevos", "arma la base de conocimiento".
 ---
 
 # Investigation context
@@ -16,6 +16,14 @@ python3 <skill-dir>/scripts/folder_tools.py scan "<folder>" --work "<temp-dir>"
 ```
 
 Use the folder the user named, or the current one. Put `--work` outside the investigation folder. The script walks every subfolder at any depth, including hidden ones, and opens ZIP files and email attachments (listed as `annexes.zip!/act.pdf`). It gives each source a stable ID (S01, S02...), extracts text to `<temp-dir>/text/S01.txt` with page markers, profiles datasets, skips media, binaries, lockfiles and any `CONTEXT.md`, and reports what changed since the last build. If Python isn't available, do the same by hand and keep the index format below.
+
+**Copies.** Files with identical content are one source, whatever they are called. The scan lists only the least nested one: `A.pdf` in the root, not `derechos-peticion/anexos/A.pdf`. A loose file wins over a copy inside a ZIP or email. Don't mention the other copies in CONTEXT.md, because repeated paths make one document look like several pieces of evidence. If the scan reports `SAME TEXT, DIFFERENT FILE`, the files are not identical but say the same: compare them, state each fact once citing the least nested one, and describe the other in the index as the same document. They never count as independent sources.
+
+**Build or update.** `MODE` decides what you do:
+
+- `first build`: follow every step below.
+- `update`: `CONTEXT.md` exists, so follow "Updating" in step 3, even if the user only said to run the skill. Don't rebuild from zero unless they ask.
+- `CHANGES: none`: tell the user it is up to date, delete the temp dir and stop, unless they asked for something else.
 
 Then handle what the script couldn't read:
 
@@ -35,7 +43,17 @@ If there is no plan, extract by general news value, write "not defined: no inves
 
 Read the extracted text of each source in full; long files in consecutive parts (the scan marks them `LONG`), to the last line. If a tool cuts its output, continue from the cut. Skimming defeats the purpose, because later agents won't go back to check. If the folder is large, work in batches by subfolder or topic, and save notes with citations to `<temp-dir>/notes/` after each batch so nothing depends on your memory of earlier files. Before writing, compare the notes with the scan list: every ID needs an entry, even if it only says "not relevant to the question". If you run out of room before reading everything, say which IDs are unread instead of presenting the file as complete.
 
-On an update, read only the sources marked `new` or `changed`. Then revise every section they affect, remove what rested only on deleted files, and leave the rest untouched. Text people added to CONTEXT.md by hand stays.
+### Updating
+
+Read the current CONTEXT.md and the plan, then only the sources the scan lists. Edit the existing file in place instead of rewriting it, since a rewrite from memory loses facts.
+
+- **new**: read it in full and add its facts to every section they touch: findings, actors, timeline, petitions, datasets, conflicts. Check whether it fills a listed gap, contradicts something already written or strengthens a single-source claim. Adding only an index row is not an update.
+- **changed**: read the new version, then correct each fact that cites that ID.
+- **moved**: the content is the same. Only the index path changes.
+- **REMOVED**: delete what rested only on that file, drop its index row, and tell the user what was lost.
+- **MERGED COPIES**: an older index listed copies separately. Replace the old ID with the one shown, and lower any "corroborated" claim that rested only on copies.
+
+Replace the index with `<temp-dir>/index.md`, which already carries over the descriptions of unchanged sources, and describe the new and changed ones. Add or replace the line `> Updated <date>: <n> new, <n> changed, <n> removed.` under the "Built" line and correct its source count. Text people added by hand stays.
 
 If `investigation-plan.md` itself is new or changed, compare its question, hypotheses and scope with section 1 of CONTEXT.md. When they differ, unchanged sources may hold facts that were left out as irrelevant to the old question. Reread the sources that bear on what is new, including any the index marks "not relevant to the question", and tell the user which ones you reread. If only wording or dates changed, update section 1 and go on.
 
@@ -129,6 +147,8 @@ Delete `<temp-dir>`: it holds extracted text from interviews and other sensitive
 In a few lines, tell the user:
 
 - where the file is, and the `COVERAGE` line: documents found, read and not read, with the path of each unread one
+- after an update: which files were added, changed or removed, and what that changes in the findings
+- how many copies were ignored
 - conflicts that need their decision
 - files that couldn't be read
 - gaps that matter most to the question

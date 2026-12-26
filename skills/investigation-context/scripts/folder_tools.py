@@ -597,6 +597,37 @@ def kind_of(f):
     return None
 
 
+def dedupe(docs, old=()):
+    """Group byte-identical files -> [(rel, ext, path, sha, [other paths])], keeping the least nested one.
+    A loose file wins over one inside a ZIP or email. Ties: the path already in the index, then alphabetical."""
+    known, groups = {v["path"] for v in old.values()} if old else set(), {}
+    for rel, ext, p in docs:
+        h = sha(p)
+        groups.setdefault((h, rel if not p.stat().st_size else ""), []).append((rel, ext, p, h))   # empty files aren't copies
+    out = []
+    for g in groups.values():
+        g.sort(key=lambda x: (Path(x[0]).name.lower() != PLAN, "!/" in x[0], x[0].count("/"), x[0] not in known, x[0]))
+        out.append((*g[0], [x[0] for x in g[1:]]))
+    return out
+
+
+def split_skipped(folder, skipped):
+    """Drop repeated copies of the same unopened archive, keeping the least nested one."""
+    seen, out = set(), []
+    for rel, kind in sorted(skipped, key=lambda x: (x[0].count("/"), x[0])):
+        f = folder / rel
+        if kind not in QUIET and "!/" not in rel and not f.is_symlink() and f.is_file() and f.stat().st_size:
+            try:
+                h = sha(f)
+            except OSError:
+                h = rel
+            if h in seen:
+                continue
+            seen.add(h)
+        out.append((rel, kind))
+    return out
+
+
 def read_index(path):
     if not path or not Path(path).exists():
         return {}
@@ -611,62 +642,86 @@ def scan(a):
     ctx = next((p for p in folder.iterdir() if p.name.lower() == "context.md"), None)
     old = read_index(ctx)
     docs, skipped = walk(folder, work)
-    by_path, by_sha = {v["path"]: k for k, v in old.items()}, {}
-    for k, v in old.items():
-        by_sha.setdefault(v["sha"], []).append(k)
-    present = {r for r, _, _ in docs}
-    used, first, items = set(), {}, []
+    if old:
+        shutil.copy2(ctx, work / "CONTEXT.previous.md")
+    skipped = split_skipped(folder, skipped)
+    groups = dedupe(docs, old)
+    at = {v["path"]: k for k, v in reversed(list(old.items()))}
+    ids, merged, items = {}, [], []
+    # 1. same content keeps its ID wherever it is now; extra IDs an older index gave to copies are merged into it
+    for rel, _, p, h, copies in groups:
+        same = [k for k, v in old.items() if v["sha"] == h] if p.stat().st_size else [k for k in [at.get(rel)] if k and old[k]["sha"] == h]
+        if same:
+            sid = next((k for k in same if old[k]["path"] == rel), same[0])
+            ids[rel] = (sid, "unchanged" if old[sid]["path"] == rel else "moved")
+            merged += [(k, sid) for k in same if k != sid]
+    gone = {k for k, _ in ids.values()} | {k for k, _ in merged}
+    # 2. same path with other content is a new version of that source
+    for rel, *_ in groups:
+        if rel not in ids and rel in at and at[rel] not in gone:
+            ids[rel] = (at[rel], "changed")
+            gone.add(at[rel])
     nxt = max([int(k[1:]) for k in old] or [0]) + 1
-    todo = []
-    for rel, ext, p in docs:
-        h = sha(p)
-        sid = by_path.get(rel)
-        if sid:
-            change = "unchanged" if old[sid]["sha"] == h else "changed"
-        else:  # a moved file keeps its ID
-            sid = next((k for k in by_sha.get(h, []) if k not in used and old[k]["path"] not in present), None)
-            change = "moved" if sid else "new"
-        if sid:
-            used.add(sid)
-        todo.append([rel, ext, p, h, sid, change])
-    for rel, ext, p, h, sid, change in todo:
+    for rel, ext, p, h, copies in groups:
+        sid, change = ids.get(rel, (None, "new"))
         if not sid:
             sid, nxt = f"S{nxt:02d}", nxt + 1
         it = {"id": sid, "path": rel, "file": str(p), "ext": ext, "sha": h, "change": change, "size": "", "notes": [], "words": 0,
-              "modified": dt.datetime.fromtimestamp(p.stat().st_mtime).strftime("%Y-%m-%d"), "bytes": p.stat().st_size}
-        if h in first:
-            it["status"], it["notes"] = "duplicate", [f"identical to {first[h]}"]
-        else:
-            first[h] = sid
-            try:
-                text, it["status"], it["notes"], it["size"] = extract(p, ext, a.ocr, a.lang)
-            except Exception as e:
-                text, it["status"], it["notes"] = "", "error", [" ".join(f"{type(e).__name__}: {e}".split())[:120]]
-            it["words"], it["parts"] = len(text.split()), len(text) // 60000 + 1
-            (work / "text" / f"{sid}.txt").write_text(text, "utf-8")
+              "copies": copies, "modified": dt.datetime.fromtimestamp(p.stat().st_mtime).strftime("%Y-%m-%d"), "bytes": p.stat().st_size}
+        try:
+            text, it["status"], it["notes"], it["size"] = extract(p, ext, a.ocr, a.lang)
+        except Exception as e:
+            text, it["status"], it["notes"] = "", "error", [" ".join(f"{type(e).__name__}: {e}".split())[:120]]
+        it["words"], it["parts"] = len(text.split()), len(text) // 60000 + 1
+        it["texthash"] = hashlib.sha256(norm(text).encode()).hexdigest() if it["words"] >= 30 else ""
+        (work / "text" / f"{sid}.txt").write_text(text, "utf-8")
         items.append(it)
     items.sort(key=lambda x: int(x["id"][1:]))
-    removed = [{"id": k, "path": v["path"]} for k, v in old.items() if k not in used]
+    removed = [{"id": k, "path": v["path"]} for k, v in old.items() if k not in gone]
     plan = next((i["path"] for i in items if i["path"].lower() == PLAN), None) or \
         next((i["path"] for i in items if Path(i["path"]).name.lower() == PLAN), None)
-    (work / "manifest.json").write_text(json.dumps(
-        {"folder": str(folder), "plan": plan, "sources": items, "removed": removed, "skipped": skipped}, ensure_ascii=False, indent=1), "utf-8")
     esc = lambda s: s.replace("|", "\\|")
     for i in items:
         i["default"] = i["size"] or i["ext"] or "file"
         i["default"] += "; " + "; ".join(i["notes"]) if i["notes"] else ""
+        what = old.get(i["id"], {}).get("what", "").replace("\\|", "|")
+        i["what"] = what if what and i["change"] in ("unchanged", "moved") else i["default"]
+        if i["change"] in ("unchanged", "moved") and what in ("", i["default"]):
+            i["change"] = "new"      # listed by an unfinished build but never described: treat as unread
     (work / "manifest.json").write_text(json.dumps(
-        {"folder": str(folder), "plan": plan, "sources": items, "removed": removed, "skipped": skipped}, ensure_ascii=False, indent=1), "utf-8")
+        {"folder": str(folder), "plan": plan, "sources": items, "removed": removed, "merged": merged, "skipped": skipped}, ensure_ascii=False, indent=1), "utf-8")
     (work / "index.md").write_text("| ID | File | Modified | Hash | What it is |\n|---|---|---|---|---|\n" + "".join(
-        f"| {i['id']} | {esc(i['path'])} | {i['modified']} | {i['sha']} | {esc(i['default'])} |\n" for i in items), "utf-8")
+        f"| {i['id']} | {esc(i['path'])} | {i['modified']} | {i['sha']} | {esc(i['what'])} |\n" for i in items), "utf-8")
 
     print(f"PLAN: {plan or 'no ' + PLAN + ' found'}")
     print(f"MODE: {'update (CONTEXT.md has an index)' if old else 'first build' + (' (existing CONTEXT.md has no index)' if ctx else '')}")
-    print(f"SOURCES: {len(items)}, about {sum(i['words'] for i in items):,} words extracted to {work}/text/\n")
-    print("ID | change | status | words | size | modified | file | notes")
-    for i in items:
+    print(f"SOURCES: {len(items)}, about {sum(i['words'] for i in items):,} words extracted to {work}/text/")
+    n_copies = sum(len(i["copies"]) for i in items)
+    if n_copies:
+        print(f"COPIES IGNORED: {n_copies} (identical files; only the least nested one is listed)")
+    todo = [i for i in items if i["change"] != "unchanged"] if old else items
+    if old:
+        n = Counter(i["change"] for i in items)
+        print("CHANGES: " + (", ".join(f"{n[k]} {k}" for k in ("new", "changed", "moved") if n[k])
+              + (f"{', ' if todo else ''}{len(removed)} removed" if removed else "")
+              + (f"{', ' if todo or removed else ''}{len(merged)} merged" if merged else "") or "none, CONTEXT.md already covers every source"))
+        print(f"UNCHANGED: {n['unchanged']} (don't reread)")
+    if todo:
+        print("\nID | change | status | words | size | modified | file | notes")
+    for i in todo:
+        was = [f"was {old[i['id']]['path']}"] if i["change"] == "moved" else []
         print(" | ".join([i["id"], i["change"], i["status"], str(i["words"]), i["size"], i["modified"], i["path"],
-                          "; ".join(i["notes"] + ([f"LONG: read in {i['parts']} parts"] if i.get("parts", 1) > 1 else []))]))
+                          "; ".join(was + i["notes"] + ([f"LONG: read in {i['parts']} parts"] if i.get("parts", 1) > 1 else []))]))
+    if merged:
+        print("\nMERGED COPIES (replace the first ID with the second everywhere): " + ", ".join(f"{x} -> {y}" for x, y in merged))
+    twins = {}
+    for i in items:
+        if i["texthash"]:
+            twins.setdefault(i["texthash"], []).append(i)
+    twins = [g for g in twins.values() if len(g) > 1]
+    if twins:
+        print("\nSAME TEXT, DIFFERENT FILE (compare; state each fact once): "
+              + "; ".join(" = ".join(f"{i['id']} {i['path']}" for i in g) for g in twins))
     if removed:
         print("\nREMOVED FROM FOLDER: " + ", ".join(f"{r['id']} {r['path']}" for r in removed))
     if skipped:
@@ -693,15 +748,12 @@ def check(a):
     def body(sid):
         if sid not in texts:
             i = src[sid]
-            if i["status"] == "duplicate":
-                texts[sid] = body(i["notes"][0].split()[-1])
-            else:
-                raw = (work / "text" / f"{sid}.txt").read_text("utf-8")
-                if i["ext"] in ("csv", "tsv", "json", "geojson") and i["bytes"] < 2e8:
-                    raw += "\n" + decode(Path(i["file"]).read_bytes())[0]
-                texts[sid] = (" " + norm(re.sub(r"-\s*\n\s*", "", raw)) + " ",
-                              " " + norm(raw) + " ",
-                              {re.sub(r"[.,]", "", x).lstrip("0") for x in re.findall(r"\d[\d.,]*", raw)})
+            raw = (work / "text" / f"{sid}.txt").read_text("utf-8")
+            if i["ext"] in ("csv", "tsv", "json", "geojson") and i["bytes"] < 2e8:
+                raw += "\n" + decode(Path(i["file"]).read_bytes())[0]
+            texts[sid] = (" " + norm(re.sub(r"-\s*\n\s*", "", raw)) + " ",
+                          " " + norm(raw) + " ",
+                          {re.sub(r"[.,]", "", x).lstrip("0") for x in re.findall(r"\d[\d.,]*", raw)})
         return texts[sid]
 
     fail, review = [], []
@@ -715,10 +767,24 @@ def check(a):
     # coverage: compare with what is in the folder now, not only with the scan
     with tempfile.TemporaryDirectory() as t:
         now, skipped = walk(folder, Path(t).resolve())
+        skipped = split_skipped(folder, skipped)
         known = {(i["path"], i["sha"]) for i in src.values()}
-        for rel, _, p in now:
-            if (rel, sha(p)) not in known:
+        for rel, _, _, h, _ in dedupe(now, index):
+            if (rel, h) not in known:
                 fail.append(f"{rel} was added or changed after the scan; run scan again and read it")
+    for k in index:
+        if k not in src:
+            fail.append(f"{k} ({index[k]['path']}): remove this index row (deleted file or extra copy)")
+    for i in src.values():
+        for c in i["copies"]:
+            if re.search(r"(?<![\w/.-])" + re.escape(c) + r"(?![\w/])", doc):
+                fail.append(f"{c} is a copy of {i['id']} {i['path']}; mention only {i['path']}")
+    prev = work / "CONTEXT.previous.md"
+    if prev.exists():
+        cites = lambda t: {x for l in t.splitlines() if not INDEX_ROW.match(l) for c in re.findall(r"\[(S\d+[^\]]*)\]", l) for x in re.findall(r"\bS\d+\b", c)}
+        lost = sorted(k for k in cites(prev.read_text("utf-8")) - cites(doc) if k in src and src[k]["change"] in ("unchanged", "moved"))
+        if lost:
+            review.append(f"the update dropped every citation of unchanged sources {', '.join(lost)}; if that was not intended, compare with {prev}")
     prose = "\n".join(x for x in doc.splitlines() if not INDEX_ROW.match(x))
     unread = [(r, k) for r, k in skipped if k not in QUIET]
     unread += [(i["path"], i["status"]) for i in src.values() if i["status"] in ("error", "unsupported")]
@@ -761,8 +827,8 @@ def check(a):
     if bad:
         review.append("not extracted by the script: " + ", ".join(bad) + "; read them another way or list them as unread")
     words, total = len(doc.split()), sum(i["words"] for i in src.values())
-    ok = sum(i["status"] in ("ok", "duplicate") for i in src.values())
-    print(f"COVERAGE: {len(src)} documents, {ok} with text extracted, {len(unread)} unread; skipped by design: "
+    ok = sum(i["status"] == "ok" for i in src.values())
+    print(f"COVERAGE: {len(src)} documents, {ok} with text extracted, {len(unread)} unread, {sum(len(i['copies']) for i in src.values())} copies ignored; skipped by design: "
           + (", ".join(f"{n} {k}" for k, n in Counter(k for _, k in skipped if k in QUIET).items()) or "none"))
     print(f"FAILURES: {len(fail)}")
     print("\n".join("  - " + x for x in fail))
