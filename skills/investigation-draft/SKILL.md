@@ -1,5 +1,5 @@
 ---
-name: investigation-draft
+name: "investigation-draft"
 description: Writes investigation-draft.md, the first narrative draft of a journalistic investigation, by crossing investigation-plan.md (the route) with CONTEXT.md and the files in the folder (the evidence). Traces how each source answers the plan's question, tells the findings in readable, cited prose, and specifies which visualizations to build and how. Use to turn an investigation folder into a draft, report, reportaje or story, answer the investigation question, cross sources with the plan, see what is missing, or decide what charts and maps the data allows, even if the files aren't named. Run again when new files arrive or something pending is answered, to find what is new, resolve open items and update the draft. Also in Spanish - "redacta el borrador", "escribe el reportaje", "cruza las fuentes con el plan", "responde la pregunta de investigación", "qué visualizaciones puedo hacer con estos datos". Not for planning an investigation (investigation-plan) or summarizing its files (investigation-context).
 ---
 
@@ -11,6 +11,11 @@ Third step of a chain: `investigation-plan` decides what to ask, `investigation-
 |---|---|---|
 | `investigation-plan.md` | The route | Question, angle, order, points of view, traps, planned visuals. It is **not evidence**: its hypotheses and expected positions are guesses made before reporting |
 | `CONTEXT.md` | The guide to the evidence | Which facts exist, their source IDs `[S##]`, strength, conflicts, gaps |
+| `PETITIONS.md` | The state of the petitions, if it exists | What was asked, when, what is overdue and what was evaded. It is **not evidence**: cite the petition and the reply |
+| `INTERVIEWS.md` | The guide to the interviews, if it exists | Who said what, at what minute, how they know it, under which conditions, and who contradicts whom. It is **not evidence**: cite the transcript |
+| `FIELDWORK.md` | The guide to the field data, if it exists | What was observed at each site, how, and what wasn't recorded. It is **not evidence**: cite the notes and photos |
+| `SECOP.md` | The guide to the contracts, if it exists | Who won, what it cost, how it grew, who supervised, what was delivered. It is **not evidence**: cite the contract or the copy in `secop/` |
+| `DATA.md` | The guide to the datasets, if it exists | What each table measures, what its columns mean, which figures are calculated and how firm they are. It is **not evidence**: cite the raw file |
 | Every file in the folder and all its subfolders | The source of truth | What is actually said, when CONTEXT.md and a file differ |
 
 The output is `investigation-draft.md`. It serves two readers: the journalist, who needs to see how each piece of evidence answers the plan, and the public, who will read a later version of the story. So the story must already read well, and every fact in it must be traceable.
@@ -28,9 +33,16 @@ python3 <skill-dir>/scripts/draft_tools.py status "<folder>"
 - **No `investigation-plan.md`**: there is no route to follow. Tell the user and offer to make it with `investigation-plan`. Don't infer the question from the documents.
 - **No `CONTEXT.md`**: build it first with `investigation-context` if that skill is available. If not, read every file yourself, assign IDs, and keep the same index format.
 - **New, changed or missing files**: CONTEXT.md is out of date. Update it with `investigation-context` before drafting, or the draft will silently ignore the newest evidence.
+- **`PETITIONS.md`**: the script lists each petition with its status. Read the file. It is kept by `investigation-petitions`. Section 1: what is urgent. Section 2: one row per petition (`P01`), with entity, filing number, date received, legal due date, status and files. Section 3: each question with its verdict (answered, partial, evaded, refused, no answer, doesn't exist, forwarded, pending), the words of the reply and its file, and the annexes that arrived or didn't. Section 4: drafts **not filed yet**. Section 5: contradictions between entities and silences. A petition marked `NOT FILED` was never sent: the entity hasn't been asked, so its silence means nothing. If its date is old, a term may have run out since: suggest running `investigation-petitions` first.
+- **`INTERVIEWS.md`**: the script lists the interviews with their conditions, those not done yet and the contradictions. Read the file. It is kept by `investigation-interviews`. Section 1: gaps and their status. Section 2: interviews **not done yet**, with their guides. Section 3: one row per interview (`E01`), with who, capacity and interest, date, conditions, transcript and what was left unanswered. Section 5: quotes by theme (`Q001`), each with its minute, what it claims and how the person knows (`saw`, `did`, `read`, `heard`, `opinion`, `position`). Section 6: contradictions (`X01`). Section 8: what is still to be confirmed. Someone in section 2 hasn't been asked, so their silence means nothing.
+- **`FIELDWORK.md`**: the script lists the visits and those still pending. Read the file. It is kept by `investigation-fieldwork`. Section 1: visits **not done yet**. Section 2: sites (`L01`). Section 3: codes, with what each includes and its unit. Section 5: visits (`V01`), with what was covered and what was *not recorded*, and records (`R001`), with value, how it was obtained, the words of the note and its file. Section 6: what the data shows and its limits. Section 7: what is still to be confirmed.
+- **`SECOP.md`**: the script lists the contracts. Read the file. It is kept by `investigation-secop`. Section 2: contracts (`K01`), with initial and current value. Section 3: processes and bidders. Section 4: contractors. Section 5: additions and changes, with their state. Section 6: supervision. Section 7: what was specified against what was delivered. Section 8: gaps, contradictions and patterns that deserve a second look.
+- **`DATA.md`**: the script lists the datasets, the figures and the open decisions. Read the file. It is kept by `investigation-data`. Section 1: what the data answers. Section 2: datasets (`D01`), with the raw file, who made it, what one row is, what it covers and its limits. Section 3: what each column means, what an empty cell means, and how the tables connect. Section 4: every cleaning step. Section 5: decisions (`J01`) and how much each one moves a figure. Section 6: figures (`N01`), with value, n, how they are calculated and limits. Section 7: what is still missing. What it makes in `data/` isn't counted as files of the folder.
 - **Inventory**: the script counts files per folder, at any depth. All of them are in play, whatever the folder is called; "anexos", "old" or "varios" often hide the document that matters.
 - **Media list**: CONTEXT.md doesn't cover photos, audio or video. You will handle them in step 2.
 - **`investigation-draft.md` already exists**: this is an update. Go to step 7, which says what to do with steps 2 to 6. It is a product, never evidence. When CONTEXT.md is updated, its row, if it has one, should read "not relevant to the question: generated draft", because otherwise the story ends up confirming itself.
+- **`FACTCHECK.md`** (before, `investigation-factcheck.md`): written by `investigation-factcheck` about the draft. The script ignores it. It isn't evidence: don't cite it or index it.
+- **`POST.md`** (before, `PUBLISH.md`): the publication package, made from the draft by `investigation-publish`. The script ignores it, and so should you: taking a fact or a wording from it would make the story its own source.
 
 If the script can't run, make the same comparisons by hand. If the plan's question differs from the one in CONTEXT.md section 1, say so and use the plan's: facts relevant to the new question may have been left out, so CONTEXT.md needs updating.
 
@@ -44,7 +56,7 @@ Look in the originals for:
 
 - **Verification**: every verbatim quote, and every figure that carries a conclusion.
 - **Scenes**: transcripts, field notes and focus groups hold details of place, gesture and speech that a dense summary drops. These bring the story to life.
-- **Calculations**: a total, rate, trend or ranking that the question needs. Run code on the original file, never estimate, and mark it `[calc: method, n] [S##]`. For a table of computed values, put the mark on the line that introduces it.
+- **Calculations**: a total, rate, trend or ranking that the question needs. Run code on the original file, never estimate, and mark it `[calc: method, n] [S##]`. If `DATA.md` has the figure, use it instead of calculating it again. For a table of computed values, put the mark on the line that introduces it.
 - **Datasets**: every sheet, column and period, not only the ones CONTEXT.md summarizes, for the findings and for the charts.
 
 **Media.** Look at the photos and read their captions, companion texts and metadata. Describe only what is visible; the place, date and people come from a caption, file name or metadata, not from a guess. For audio and video, use the transcript in the folder. Without one, transcribe if a tool is available and cite the timestamp. Otherwise list the file as pending. Never describe a recording you haven't heard or seen. Media have no `S##`, so cite the path: `[media: fotos/canal-03.jpg]`.
@@ -52,6 +64,14 @@ Look in the originals for:
 **Code** in the folder is evidence of a method. Say what it calculates and whether its output matches the data.
 
 Don't fill gaps with web searches or general knowledge. If the user asks for outside research, keep it apart and cite its link.
+
+**Interviews.** `INTERVIEWS.md` leads to the best quotes and scenes, by theme. Open the transcript at that minute, read what comes before and after, and cite it: `[S05, 00:12:31]`, never `Q001` or `INTERVIEWS.md`. A transcript and its quote there are one source. Its conditions bind the draft: *anonymous* and *not for attribution* mean a role and no detail that identifies, *off the record* stays out of the story, and if they are marked as missing, use the role and add it to section 6. The quotes to check by ear before publishing (its section 8) go to section 6 too, if the story uses them.
+
+**Field data.** For totals, comparisons and maps, use the figures of section 6 of `FIELDWORK.md` or calculate on `fieldwork/data/`, marked `[calc]`, and cite the note next to it. Notes, `FIELDWORK.md` and CSV are one source. Keep its limits in the sentence: *not recorded* isn't zero, an estimate says so, one visit is a moment and not a trend, and visits that covered different extents aren't compared as they are. A place marked `[RESTRINGIDO]` isn't located, in the text or on a map.
+
+**Datasets.** Take figures from section 6 of `DATA.md` with their ID and the raw file: `[calc: N01, sum of toneladas, n=18] [S06]`, never `DATA.md` alone. Raw table, clean table and `DATA.md` are one source. Its limits go in the sentence: a sum with empty cells is "at least". For charts and new breakdowns, work on `data/clean/`, which is where the columns are already understood. A figure that the story needs and `DATA.md` lacks can be calculated here, but say in section 6 that it should be added with `investigation-data`, so that it can be repeated. One that depends on a decision that isn't settled (`J##`) is given with what the other option would change, or marked `[POR CONFIRMAR]`. A table that is `superseded` isn't used.
+
+**Contracts.** Take the trail from `SECOP.md`, open the document behind each figure, and cite that. Say which value it is: initial, current, or paid. A pattern in its section 8 is a question and not a finding: write what the documents show, with the innocent explanation it hasn't ruled out, and whoever it affects needs a chance to respond.
 
 ## 3. Cross the plan with the evidence
 
@@ -124,9 +144,11 @@ This is the first sketch of what readers will see. Follow the plan's recommended
 | Documented, or corroborated by independent sources | State it, with sources |
 | Single source | Attribute it in the sentence: "according to the 2024 supervision report" |
 | Claim by an interested party | "EAAB says that...", with whatever supports or contradicts it |
-| Sources in conflict | Give both versions and what would settle it |
+| Sources in conflict | Give both versions and what would settle it. If `INTERVIEWS.md` has it as `X##`, *explained* means that they talk about different things: say which, and don't present it as a clash |
+| Someone was told it, didn't see it (`heard`) | "According to what a watchman told her...", or leave it out. Never as something the person witnessed |
 | Computed by you | State it with its limits, and mark `[calc]` |
-| Request unanswered or evaded | Report the silence as a fact: what was asked, when, and what came back |
+| Request unanswered or evaded | Report the silence as a fact: what was asked, when, and what came back. `PETITIONS.md` tells you which ones and why; open the petition and the reply, and cite those. "Evaded" is its judgment, so the story says what was asked and what was answered, and lets the reader see it |
+| Request still in term, or not filed | Not a silence. `[POR REPORTEAR P#: respuesta de ...]` |
 | No evidence | `[POR REPORTEAR P#: what is missing]`, in the place where it belongs |
 
 **Limits that protect the story and people**
@@ -154,7 +176,10 @@ A numbered list, `P1`, `P2`..., in order of how much each item could change the 
 
 - unresolved conflicts and claims with a single source
 - gaps, each with the concrete step that closes it: which petition, interview, visit or calculation
-- pending replies from people or entities implicated
+- pending replies from people or entities implicated, and the petitions of `PETITIONS.md` still in term, overdue or not filed, with their due date. Its IDs (`P01`) aren't the numbers of this list (`P1`): write "petition P01"
+- interviews not done yet that would close a gap, by their `E##` in `INTERVIEWS.md`
+- visits not done yet (`V##` in `FIELDWORK.md`) and missing contract documents (section 8 of `SECOP.md`) that would close a gap
+- data still missing (section 7 of `DATA.md`), and decisions (`J##`) that move a figure of the story
 - consent, protected sources and legal risks
 - media not opened
 
@@ -196,6 +221,10 @@ Running the skill again on a folder that has a draft means one thing: bring what
 
 - If it says `NOTHING NEW`, tell the user that and stop, unless they asked for something else.
 - Update CONTEXT.md first with `investigation-context`, so that new files get their `[S##]`. Without that skill, add them by hand to the end of its index, continuing the numbering.
+- If `PETITIONS.md` changed, go through its statuses and verdicts, even if no document is new: a reply that was pending may now be overdue, and an evasion may have been answered.
+- If `INTERVIEWS.md` changed, check the conditions of every interview the story uses, and the contradictions, even if no transcript is new. If an older draft cites `INTERVIEWS.md` or its `S##`, change it to the transcript and its minute.
+- If `FIELDWORK.md` or `SECOP.md` changed, check every figure of the story that rests on field data or on a contract, even if no file is new. If an older draft cites either as a source, change it to the file it was made from.
+- If `DATA.md` changed, compare every figure of the story and of the visuals with its section 6, and look in its log for the ones that moved, with their old value. If an older draft cites it, or a file it makes, as a source, change it to the raw file.
 - A file with the same content as one already used is not new evidence.
 - If the draft has no record, it comes from an older version. Treat as new whatever it never mentions, and number its section 6 items.
 

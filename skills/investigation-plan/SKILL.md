@@ -1,6 +1,6 @@
 ---
-name: investigation-plan
-description: Designs the blueprint for a multimedia environmental investigation in Bogotá or Colombia and writes investigation-plan.md, without web searches. Use to plan a reportaje, find narrative angles, points of view and gotchas, map sources, draft derechos de petición or plan multimedia for a story. "Plan de investigación".
+name: "investigation-plan"
+description: "Designs the blueprint for a multimedia environmental investigation in Bogotá or Colombia and writes investigation-plan.md, without web searches. Use to plan a reportaje, find narrative angles, points of view and gotchas, map sources, draft derechos de petición or plan multimedia for a story. \"Plan de investigación\"."
 ---
 
 # Investigation plan
@@ -17,11 +17,11 @@ Three consequences:
 - **No findings.** Don't state the condition of the place, its causes or who is to blame as if it were established. Write what to find out, who would know, what document would show it and how to check it.
 - **Nothing invented.** Without research, a precise detail about the case is a guess, and it could end up in a petition or a published story. Never write figures, dates, contract numbers, events, quotes, study titles, links, or names of people and collectives that didn't come from the user or the folder.
 
-| Instead of                                    | Write                                                                                                                |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| "The canal receives 40 illegal discharges"    | "Count the active discharge points on foot, and compare with EAAB's inventory of wrong connections"                  |
+| Instead of | Write |
+|---|---|
+| "The canal receives 40 illegal discharges" | "Count the active discharge points on foot, and compare with EAAB's inventory of wrong connections" |
 | "Dr. X, a biologist at university Y, says..." | "An ornithologist who has done bird counts in urban canals. Look in the biology departments and birdwatching groups" |
-| "Why did you cut the maintenance budget?"     | "How much was budgeted and spent on maintenance each year from [year] to [year]?"                                    |
+| "Why did you cut the maintenance budget?" | "How much was budgeted and spent on maintenance each year from [year] to [year]?" |
 
 You may use general knowledge about institutions, laws, types of records, methods and widely known geography, since a plan for Bogotá needs it. When a detail decides where a petition goes or where a team is sent (which entity is responsible, which localities a canal crosses, a legal deadline), mark it `[POR CONFIRMAR]`.
 
@@ -35,7 +35,9 @@ You may use general knowledge about institutions, laws, types of records, method
 
 **The folder where this skill is run is the investigation folder.** Read existing material from its root and write the plan to its root. Don't look for or create an `investigation/` subfolder, and don't ask where the folder is.
 
-First list the files there and read `CONTEXT.md` if there is one. Use what they contain and cite the file name. An empty folder is normal. If `./investigation-plan.md` already exists, read it and ask whether to update it or start a new one.
+First list the files there and read `CONTEXT.md` and `PETITIONS.md` if they exist. Use what they contain and cite the file name. Skip `FACTCHECK.md` and `POST.md`: they are a check of the draft and a post made from it, not material for the plan. An empty folder is normal. If `./investigation-plan.md` already exists, read it and ask whether to update it or start a new one.
+
+**`PETITIONS.md`** says what has already been asked to each entity. It is kept by `investigation-petitions`. Section 1: what is urgent. Section 2: one row per petition (`P01`), with entity, filing number, date received, legal due date, status and files. Section 3: each question with its verdict (answered, partial, evaded, refused, no answer, doesn't exist, forwarded, pending), the words of the reply and its file, and the annexes that arrived or didn't. Section 4: drafts **not filed yet**. Section 5: contradictions between entities and silences. Use it so that the plan doesn't ask twice for the same thing, and so that what was refused, evaded or never answered becomes a route to plan: another entity, an interview, field work. It is a tracker and not a source: cite the reply it points to.
 
 Two inputs must come from the user:
 
@@ -132,20 +134,20 @@ Describe profiles, not named individuals, unless the user or the folder provides
 
 **Entities to consider in Bogotá** (choose what fits, and confirm competence before filing)
 
-| Entity                                               | Usually relevant for                                                                     |
-| ---------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Secretaría Distrital de Ambiente                     | Urban environmental authority: discharges, sanctions, monitoring, tree permits, wetlands |
-| CAR Cundinamarca                                     | Rural area and the río Bogotá                                                            |
-| EAAB                                                 | Sewerage, storm drains, canals, quebradas, wrong connections                             |
-| Aguas de Bogotá                                      | Cleaning of canals and quebradas with EAAB                                               |
-| UAESP                                                | Waste collection, dumping points                                                         |
-| Jardín Botánico                                      | Urban trees and gardens                                                                  |
-| IDIGER                                               | Flood and landslide risk                                                                 |
-| Secretaría Distrital de Planeación                   | POT, land use, Estructura Ecológica Principal                                            |
-| IDU, IDRD, Salud, Hábitat, Integración Social        | Works, parks, health, housing, people living on the street                               |
-| Alcaldías Locales, JAL                               | Local contracts, complaints, commitments                                                 |
-| Contraloría, Personería, Veeduría Distrital, Concejo | Audits, complaints, political control                                                    |
-| IDEAM, Instituto Humboldt                            | Climate and hydrology, biodiversity                                                      |
+| Entity | Usually relevant for |
+|---|---|
+| Secretaría Distrital de Ambiente | Urban environmental authority: discharges, sanctions, monitoring, tree permits, wetlands |
+| CAR Cundinamarca | Rural area and the río Bogotá |
+| EAAB | Sewerage, storm drains, canals, quebradas, wrong connections |
+| Aguas de Bogotá | Cleaning of canals and quebradas with EAAB |
+| UAESP | Waste collection, dumping points |
+| Jardín Botánico | Urban trees and gardens |
+| IDIGER | Flood and landslide risk |
+| Secretaría Distrital de Planeación | POT, land use, Estructura Ecológica Principal |
+| IDU, IDRD, Salud, Hábitat, Integración Social | Works, parks, health, housing, people living on the street |
+| Alcaldías Locales, JAL | Local contracts, complaints, commitments |
+| Contraloría, Personería, Veeduría Distrital, Concejo | Audits, complaints, political control |
+| IDEAM, Instituto Humboldt | Climate and hydrology, biodiversity |
 
 ### Section 3: Methodology
 
@@ -153,7 +155,7 @@ Describe profiles, not named individuals, unless the user or the folder provides
 
 **Key interviews.** For each group, 5 to 8 questions ready to ask, in order, with the difficult one near the end. Ask officials for things that can be checked, and for the record that proves them. Ask scientists about mechanisms, thresholds and uncertainty. Ask residents for scenes, dates and old photos, not technical diagnoses. Add one follow-up for an evasive answer.
 
-**Derechos de petición.** One block per entity, ready to paste: purpose, numbered requests, and what the answer could show. Each request states the document or dataset, period, geographic limit, fields and format (`.xlsx` or `.csv`, with coordinates). Choose from:
+**Derechos de petición.** If there is a `PETITIONS.md`, start with a line per petition already there (`P01`, entity, status) and don't draft it again, not even in other words: write only new ones, and leave follow-ups and recursos to `investigation-petitions`. Then one block per entity, titled with its full name and its usual acronym (`Jardín Botánico de Bogotá José Celestino Mutis (JBB)`), because `investigation-petitions` turns each block into a Word file in a folder with that acronym. In each block: purpose, numbered requests, and what the answer could show. Each request states the document or dataset, period, geographic limit, fields and format (`.xlsx` or `.csv`, with coordinates). Choose from:
 
 - monitoring results with dates, points, parameters and detection limits
 - inventory of discharges and wrong connections: found, corrected, pending
@@ -166,7 +168,7 @@ Describe profiles, not named individuals, unless the user or the folder provides
 
 Don't assume that a record exists. Add: "Si la información no existe, solicito que se indique expresamente y se informe qué entidad la tiene."
 
-Legal basis, to confirm that it is in force before filing: Ley 1755 de 2015 gives 10 business days for documents and information, 15 for general petitions and 30 for consultas; art. 20 gives journalists preferential processing; art. 21 obliges an entity that isn't competent to forward it; art. 26 allows insistence within 10 days if confidentiality is claimed. Ley 1712 de 2014 covers transparency. Ask for documents, not opinions, so that it isn't treated as a consulta. Include what to do if they refuse, evade or don't answer.
+Legal basis, to confirm that it is in force before filing: Ley 1755 de 2015 gives 10 business days for documents and information, 15 for general petitions and 30 for consultas; art. 20 gives journalists preferential processing; art. 21 obliges an entity that isn't competent to forward it; art. 26 allows insistence within 10 days if confidentiality is claimed. Ley 1712 de 2014 covers transparency. Ask for documents, not opinions, so that it isn't treated as a consulta. Include what to do if they refuse, evade or don't answer. For each petition, list the files of the folder that should go as annexes, with their path, or none.
 
 **Data analysis.** For each question: the data needed, where to look or whom to ask, what one row would be, the calculation, the comparison, and what it could not prove. For public spending, describe the SECOP search to run: entities, object keywords, period, fields to compare, warning signs.
 
@@ -200,10 +202,10 @@ The first five actions in order, the items marked `[POR CONFIRMAR]` that block s
 - No interview question or petition contains an unproven accusation.
 - Every focus in the objective is covered in sections 1 to 5.
 - Angles are truly different from each other, and the gotchas belong to this story.
-- Each petition can be pasted and filed once its marks are resolved.
+- Each petition can be filed once its marks are resolved, and none repeats one that is in `PETITIONS.md`.
 
 ## 5. Deliver
 
 Write the plan to `./investigation-plan.md`, in the root of the current folder, with that exact name, because other tools look for it there. If the session can't write to the user's folder (a web or phone chat, for example), send it as a file and say it goes in the root of the investigation folder.
 
-In a few lines, tell the user which angle you recommend, what to do first and what they need to decide. Don't repeat the plan in the chat.
+In a few lines, tell the user which angle you recommend, what to do first and what they need to decide. If the plan has petitions, say that `investigation-petitions` makes their Word files. Don't repeat the plan in the chat.

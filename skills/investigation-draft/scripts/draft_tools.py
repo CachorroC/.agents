@@ -11,7 +11,14 @@ import argparse, datetime, hashlib, os, re, shutil, subprocess, sys, unicodedata
 from collections import defaultdict
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import guide_files as guides
+import interview_files as interviews
+import petition_files as petitions
+import post_files as posts
+
 PLAN, CONTEXT, DRAFT = "investigation-plan.md", "CONTEXT.md", "investigation-draft.md"
+FACTCHECK = {"factcheck.md", "investigation-factcheck.md"}      # current and old name
 # same folders that investigation-context skips; every other one is walked, at any depth, hidden ones included
 SKIP_DIRS = {"node_modules", "__pycache__", "__MACOSX", ".git", ".svn", ".claude", ".obsidian", ".ipynb_checkpoints"}
 SKIP_FILES = re.compile(r"(?i)^(\._.*|~\$.*|\.ds_store|thumbs\.db|desktop\.ini|\.gitignore|\.gitattributes)$")
@@ -58,7 +65,10 @@ def text_sha(body):
 
 
 def snapshot(folder):
-    return {rel: sha(p) for p, rel in files(folder) if rel != DRAFT and p.suffix.lower().lstrip(".") not in QUIET}
+    snap = {rel: sha(p) for p, rel in files(folder) if rel != DRAFT and p.suffix.lower().lstrip(".") not in QUIET}
+    t = petitions.tracker(folder)           # not a source, but a deadline that ran out or a new verdict changes what the story can say
+    g = interviews.report(folder)           # the same: a condition or a contradiction may have changed without a new transcript
+    return snap | ({t.name: sha(t)} if t else {}) | ({g.name: interviews.code(folder)} if g else {}) | guides.codes(folder)
 
 
 def since_draft(folder, idx):
@@ -83,7 +93,7 @@ def since_draft(folder, idx):
         for t, l in groups.items():
             for x in l:
                 any_new = True
-                note = "" if t.startswith("same") else "the route may have changed" if x == PLAN else "" if x == CONTEXT else sid.get(x, "media" if x.lower().rsplit(".", 1)[-1] in MEDIA else "not in CONTEXT.md yet")
+                note = "" if t.startswith("same") else "the route may have changed" if x == PLAN else "" if x == CONTEXT else "statuses, deadlines or verdicts of the petitions may have changed" if x.lower() in petitions.TRACKERS else "conditions, contradictions or pending interviews may have changed" if x == interviews.NAME else f"{guides.SAY[x]} may have changed" if x in guides.SAY else sid.get(x, "media" if x.lower().rsplit(".", 1)[-1] in MEDIA else "not in CONTEXT.md yet")
                 print(f"  - {t}: {x}" + (f" ({note})" if note else ""))
         if not any_new:
             print("  - NOTHING NEW: same files, same content")
@@ -142,10 +152,22 @@ def index(doc):
 
 
 def files(folder):
+    """Every file that counts: not the fact-check, POST.md, the petitions tracker, INTERVIEWS.md, FIELDWORK.md, SECOP.md, DATA.md, what investigation-data makes in data/, petitions not filed yet, or the copies in their anexos/"""
+    unfiled, homes = petitions.state(folder, SKIP_DIRS)
+    made = {interviews.report(folder), *guides.reports(folder).values()}
+    ours = guides.made(folder)
+    every = [(p, rel) for p, rel in all_files(folder) if p not in made and rel not in ours and not posts.is_post(folder, rel)]
+    originals = {sha(p) for p, rel in every if not petitions.is_annex(rel, homes)} if homes else set()
+    for p, rel in every:
+        if rel not in unfiled and not (petitions.is_annex(rel, homes) and sha(p) in originals):
+            yield p, rel
+
+
+def all_files(folder):
     for d, ds, fs in os.walk(folder):
         ds[:] = sorted(x for x in ds if x not in SKIP_DIRS)
         for f in sorted(fs):
-            if not SKIP_FILES.match(f):
+            if not SKIP_FILES.match(f) and f.lower() not in FACTCHECK and f.lower() not in petitions.TRACKERS:
                 p = Path(d) / f
                 yield p, unicodedata.normalize("NFC", p.relative_to(folder).as_posix())
 
@@ -224,6 +246,9 @@ def status(folder):
     else:
         idx = index((folder / CONTEXT).read_text("utf-8"))
         print(f"SOURCES IN CONTEXT.md: {len(idx)}" + ("" if idx else "  (no source index found: was it written by hand?)"))
+    print("\n".join(petitions.summary(folder)) or "PETITIONS.md: none")
+    print("\n".join(interviews.summary(folder)) or "INTERVIEWS.md: none")
+    print("\n".join(guides.summary(folder)) or "FIELDWORK.md, SECOP.md, DATA.md: none")
     inv = inventory(folder)
     print(f"FILES IN THE FOLDER AND ALL SUBFOLDERS: {sum(inv.values())} in {len(inv)} folders")
     for d, n in inv.items():
@@ -263,6 +288,8 @@ def check(folder, draft):
     calc = visuals = False
     used, limited = set(), {x for l in clines if LIMITED.search(l) for x in ids(l)}
     limited |= {k for k, v in idx.items() if LIMITED.search(v["what"])}
+    terms = interviews.restricted(folder)
+    limited |= {k for k, v in idx.items() if v["path"] in terms}
     for n, l in enumerate(lines, 1):
         if l.startswith("## "):
             visuals = bool(re.match(r"## 4\b", l))
@@ -280,7 +307,7 @@ def check(folder, draft):
         cited = [x for x in dict.fromkeys(cited) if x in idx]
         hit = [x for x in cited if x in limited]
         if hit:
-            review.append(f"line {n}: uses {', '.join(hit)}, which has restrictions in CONTEXT.md; check this fact may be used")
+            review.append(f"line {n}: uses {', '.join(hit)}, which has restrictions" + (f" ({'; '.join(terms[idx[x]['path']] for x in hit if idx[x]['path'] in terms)})" if any(idx[x]["path"] in terms for x in hit) else " in CONTEXT.md") + "; check this fact may be used")
         # headings and section 4 quote proposed headlines and captions, not people
         for m in [] if visuals or l.startswith("#") else QUOTE.findall(l):
             for w in pieces(next(x for x in m if x)):

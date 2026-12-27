@@ -16,10 +16,17 @@ from collections import Counter
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import guide_files as guides
+import interview_files as interviews
+import petition_files as petitions
+import post_files as posts
+
 csv.field_size_limit(2**31 - 1)
 
 SKIP_DIRS = {"node_modules", "__pycache__", "__MACOSX", ".git", ".svn", ".claude", ".obsidian", ".ipynb_checkpoints"}
-QUIET = {"media", "binary", "lockfile", "existing CONTEXT.md", "software folder"}  # skipped by design; the rest must be named in CONTEXT.md
+QUIET = {"media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder",
+         "petitions tracker", "petition not filed yet", "copy of an annex", interviews.KIND, guides.KIND, posts.KIND}  # skipped by design; the rest must be named in CONTEXT.md
 MAX_UNPACK = 2 * 10**9
 MEDIA = {"jpg","jpeg","png","gif","webp","bmp","tif","tiff","heic","svg","psd","ai","raw","cr2","nef","dng",
          "mp3","wav","m4a","aac","ogg","opus","flac","wma","aiff","mp4","mov","avi","mkv","webm","m4v","mts","3gp"}
@@ -480,7 +487,10 @@ def extract(p, ext, ocr, lang):
     return t, "ok" if t.strip() else "empty", [], f"{len(t.split())} words"
 
 
-def walk(folder, work):
+HOMES = set()            # folders of the institutions, set by walk; what is in their anexos/ are copies
+
+
+def walk(folder, work, drafts=False):
     """Every file at any depth ends up in docs or in skipped, never dropped silently.
     ZIP contents and email attachments are copied to <work>/unpacked and listed as 'file.zip!/inner'."""
     docs, skipped, budget = [], [], [MAX_UNPACK]
@@ -573,6 +583,26 @@ def walk(folder, work):
                 skipped.append((rel, "link"))
             else:
                 add(rel, f, p)
+    guide = interviews.report(folder)      # made from the transcripts, which are already sources
+    if guide:
+        skipped += [(rel, interviews.KIND) for rel, *_ in docs if rel == guide.name]
+        docs = [x for x in docs if x[0] != guide.name]
+    made = {p.name for p in guides.reports(folder).values()} | guides.made(folder)
+    skipped += [(rel, guides.KIND) for rel, *_ in docs if rel in made]
+    docs = [x for x in docs if x[0] not in made]
+    skipped += [(rel, posts.KIND) for rel, *_ in docs if posts.is_post(folder, rel)]      # made from the draft
+    docs = [x for x in docs if not posts.is_post(folder, x[0])]
+    unfiled, homes = petitions.state(folder, SKIP_DIRS)
+    HOMES.clear()
+    HOMES.update(homes)
+    if not drafts:          # investigation-petitions asks for them; for everybody else they aren't sources yet
+        skipped += [(rel, "petition not filed yet") for rel, *_ in docs if petitions.nfc(rel) in unfiled]
+        docs = [x for x in docs if petitions.nfc(x[0]) not in unfiled]
+    # photos, audio and archives copied to anexos/: the original is already listed
+    loose = [(r, k) for r, k in skipped if "!/" not in r and (folder / r).is_file()]
+    if any(petitions.is_annex(r, HOMES) for r, _ in loose):
+        originals = {sha(folder / r) for r, _ in loose if not petitions.is_annex(r, HOMES)}
+        skipped = [(r, "copy of an annex" if (r, k) in loose and petitions.is_annex(r, HOMES) and sha(folder / r) in originals else k) for r, k in skipped]
     return docs, skipped
 
 
@@ -582,6 +612,10 @@ def kind_of(f):
     ext = low.rsplit(".", 1)[-1] if "." in low else ""
     if low == "context.md":
         return "existing CONTEXT.md"
+    if low in petitions.TRACKERS:
+        return "petitions tracker"      # written by investigation-petitions: a guide to the petitions, never a source
+    if low in ("factcheck.md", "investigation-factcheck.md"):      # the second is its old name
+        return "fact-check report"      # written by investigation-factcheck about the draft: never a source
     if f.startswith(("~$", "._")) or low in ("thumbs.db", "desktop.ini", ".ds_store", ".gitignore", ".gitattributes"):
         return "junk"
     if low.startswith(".env"):
@@ -606,7 +640,7 @@ def dedupe(docs, old=()):
         groups.setdefault((h, rel if not p.stat().st_size else ""), []).append((rel, ext, p, h))   # empty files aren't copies
     out = []
     for g in groups.values():
-        g.sort(key=lambda x: (Path(x[0]).name.lower() != PLAN, "!/" in x[0], x[0].count("/"), x[0] not in known, x[0]))
+        g.sort(key=lambda x: (Path(x[0]).name.lower() != PLAN, petitions.is_annex(x[0], HOMES), "!/" in x[0], x[0].count("/"), x[0] not in known, x[0]))
         out.append((*g[0], [x[0] for x in g[1:]]))
     return out
 
@@ -641,7 +675,7 @@ def scan(a):
     (work / "text").mkdir(parents=True, exist_ok=True)
     ctx = next((p for p in folder.iterdir() if p.name.lower() == "context.md"), None)
     old = read_index(ctx)
-    docs, skipped = walk(folder, work)
+    docs, skipped = walk(folder, work, a.drafts)
     if old:
         shutil.copy2(ctx, work / "CONTEXT.previous.md")
     skipped = split_skipped(folder, skipped)
@@ -696,6 +730,18 @@ def scan(a):
     print(f"PLAN: {plan or 'no ' + PLAN + ' found'}")
     print(f"MODE: {'update (CONTEXT.md has an index)' if old else 'first build' + (' (existing CONTEXT.md has no index)' if ctx else '')}")
     print(f"SOURCES: {len(items)}, about {sum(i['words'] for i in items):,} words extracted to {work}/text/")
+    guide = petitions.summary(folder)
+    if guide:
+        seen = guide[0].split()[2].rstrip(",") in (ctx.read_text("utf-8") if ctx else "")
+        print("\n".join(guide) + ("\nPETITIONS.md: unchanged since CONTEXT.md was written" if seen else "\nPETITIONS.md: NEW OR CHANGED since CONTEXT.md; update section 7" if ctx else ""))
+    guide = interviews.summary(folder)
+    if guide:
+        seen = interviews.code(folder) in (ctx.read_text("utf-8") if ctx else "")
+        print("\n".join(guide) + ("\nINTERVIEWS.md: unchanged since CONTEXT.md was written" if seen else "\nINTERVIEWS.md: NEW OR CHANGED since CONTEXT.md; check conditions, basis and contradictions" if ctx else ""))
+    if guides.reports(folder):
+        print("\n".join(guides.summary(folder)))
+        for name, code in guides.codes(folder).items() if ctx else ():
+            print(f"{name}: " + ("unchanged since CONTEXT.md was written" if code in ctx.read_text("utf-8") else "NEW OR CHANGED since CONTEXT.md; check what depends on it"))
     n_copies = sum(len(i["copies"]) for i in items)
     if n_copies:
         print(f"COPIES IGNORED: {n_copies} (identical files; only the least nested one is listed)")
@@ -724,9 +770,14 @@ def scan(a):
               + "; ".join(" = ".join(f"{i['id']} {i['path']}" for i in g) for g in twins))
     if removed:
         print("\nREMOVED FROM FOLDER: " + ", ".join(f"{r['id']} {r['path']}" for r in removed))
+        for r in removed:
+            if posts.is_post(folder, r["path"]):
+                print(f"  {r['id']} is still in the folder, but it is made from the draft and was never a source: cite the original wherever {r['id']} was cited, and drop its row")
+            if r["path"] in {p.name for p in guides.reports(folder).values()} | guides.made(folder) or guide and r["path"].lower() == interviews.NAME.lower():
+                print(f"  {r['id']} is still in the folder, but it was never a source: cite the {'transcript' if r['path'].lower() == interviews.NAME.lower() else 'file it was made from'} wherever {r['id']} was cited, and drop its row")
     if skipped:
         print(f"\nNOT READ ({len(skipped)}): " + ", ".join(f"{n} {k}" for k, n in Counter(k for _, k in skipped).items()))
-        for r, k in [x for x in skipped if x[1] not in ("media", "binary", "lockfile")]:
+        for r, k in [x for x in skipped if x[1] not in ("media", "binary", "lockfile", "fact-check report", "petitions tracker", "copy of an annex", interviews.KIND, guides.KIND, posts.KIND)]:
             print(f"  {k}: {r}")
 
 
@@ -764,6 +815,17 @@ def check(a):
             fail.append(f"{k}: index row does not match the file (expected {i['path']} {i['sha']})")
         elif index[k]["what"].replace("\\|", "|") in ("", i["default"]):
             fail.append(f"{k} ({i['path']}): the index does not say what this file is; read it and describe it")
+    guide = petitions.summary(folder)
+    if guide and guide[0].split()[2].rstrip(",") not in doc:
+        fail.append(f"the header doesn't name the version of the tracker that section 7 was written from: {' '.join(guide[0].split()[1:3]).rstrip(',')}")
+    for name, code in guides.codes(folder).items():
+        if code not in doc:
+            fail.append(f"the header doesn't name the version of the guide that was used: {name} {code}")
+    if interviews.report(folder) and interviews.code(folder) not in doc:
+        fail.append(f"the header doesn't name the version of the interviews guide that was used: {interviews.NAME} {interviews.code(folder)}")
+    for x in petitions.state(folder, SKIP_DIRS)[0]:
+        if x in doc:
+            review.append(f"{x} hasn't been filed; it can't appear as something that was asked")
     # coverage: compare with what is in the folder now, not only with the scan
     with tempfile.TemporaryDirectory() as t:
         now, skipped = walk(folder, Path(t).resolve())
@@ -843,6 +905,7 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("scan")
     s.add_argument("folder"); s.add_argument("--work", required=True)
+    s.add_argument("--drafts", action="store_true", help="include the petitions not filed yet (investigation-petitions)")
     s.add_argument("--ocr", action="store_true"); s.add_argument("--lang", default="spa+eng")
     c = sub.add_parser("check")
     c.add_argument("folder"); c.add_argument("--work", required=True); c.add_argument("--context")
