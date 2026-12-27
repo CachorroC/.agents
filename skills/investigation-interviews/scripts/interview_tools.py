@@ -20,7 +20,7 @@ import guide_files
 from folder_tools import kind_of
 
 REPORT = "INTERVIEWS.md"
-CHAIN = {"PLAN.md", "context.md", "DRAFT.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md",
+CHAIN = {"plan.md", "investigation-plan.md", "context.md", "draft.md", "investigation-draft.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md",
          "secop.md", "fieldwork.md", "species.md"}                    # they say what is missing; never what somebody said
 RECORD = re.compile(r"\n*<!-- investigation-interviews record\b.*?-->\s*", re.S)
 RECORD_ANY = re.compile(r"<!-- investigation-\w+ record\b.*?-->", re.S)
@@ -477,7 +477,7 @@ def prepare(a):
     if others:
         print("\nOTHER FILES (they may answer a gap or contradict a source): " + "; ".join(others))
     bad = [s["path"] for s in src if s["status"] != "ok"] + [f"{x} ({k})" for x, k in m["skipped"]
-           if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
+           if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "draft of the story", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
     if bad:
         print("\nNO TEXT YET (rerun with --ocr or look at the pages): " + "; ".join(bad))
     known = recorded(rec, "lead")

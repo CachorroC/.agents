@@ -22,9 +22,10 @@ import post_files as posts
 
 csv.field_size_limit(2**31 - 1)
 
+STORY = "draft of the story"
 SKIP_DIRS = {"node_modules", "__pycache__", "__MACOSX", ".git", ".svn", ".claude", ".obsidian", ".ipynb_checkpoints"}
 QUIET = {"media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder",
-         "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND}  # skipped by design; the rest must be named in CONTEXT.md
+         "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND, STORY}  # skipped by design; the rest must be named in CONTEXT.md
 MAX_UNPACK = 2 * 10**9
 MEDIA = {"jpg","jpeg","png","gif","webp","bmp","tif","tiff","heic","svg","psd","ai","raw","cr2","nef","dng",
          "mp3","wav","m4a","aac","ogg","opus","flac","wma","aiff","mp4","mov","avi","mkv","webm","m4v","mts","3gp"}
@@ -626,8 +627,9 @@ def walk(folder, work, drafts=False):
                 skipped.append((rel, "link"))
             else:
                 add(rel, f, p)
+    skipped += [(rel, STORY) for rel, *_ in docs if rel.lower() in ("draft.md", "investigation-draft.md")]      # written from the sources: indexed, the story would back itself
     skipped += [(rel, posts.KIND) for rel, *_ in docs if posts.is_post(folder, rel)]      # made from the draft
-    docs = [x for x in docs if not posts.is_post(folder, x[0])]
+    docs = [x for x in docs if not posts.is_post(folder, x[0]) and x[0].lower() not in ("draft.md", "investigation-draft.md")]
     unfiled, homes = petitions.state(folder, SKIP_DIRS)
     HOMES.clear()
     HOMES.update(homes)
@@ -676,7 +678,7 @@ def dedupe(docs, old=()):
         groups.setdefault((h, rel if not p.stat().st_size else ""), []).append((rel, ext, p, h))   # empty files aren't copies
     out = []
     for g in groups.values():
-        g.sort(key=lambda x: (Path(x[0]).name.lower() != PLAN, petitions.is_annex(x[0], HOMES), "/anexos/" in x[0].lower(), "!/" in x[0], x[0].count("/"), x[0] not in known, x[0]))
+        g.sort(key=lambda x: (Path(x[0]).name.lower() != PLAN.lower(), petitions.is_annex(x[0], HOMES), "/anexos/" in x[0].lower(), "!/" in x[0], x[0].count("/"), x[0] not in known, x[0]))
         out.append((*g[0], [x[0] for x in g[1:]]))
     return out
 
@@ -748,8 +750,8 @@ def scan(a):
         items.append(it)
     items.sort(key=lambda x: int(x["id"][1:]))
     removed = [{"id": k, "path": v["path"]} for k, v in old.items() if k not in gone]
-    plan = next((i["path"] for i in items if i["path"].lower() == PLAN), None) or \
-        next((i["path"] for i in items if Path(i["path"]).name.lower() == PLAN), None)
+    plan = next((i["path"] for i in items if i["path"].lower() == PLAN.lower()), None) or \
+        next((i["path"] for i in items if Path(i["path"]).name.lower() == PLAN.lower()), None)
     esc = lambda s: s.replace("|", "\\|")
     for i in items:
         i["default"] = i["size"] or i["ext"] or "file"
@@ -803,7 +805,7 @@ def scan(a):
                 print(f"  {r['id']} is still in the folder, but it is made from the draft and was never a source: cite the original wherever {r['id']} was cited, and drop its row")
     if skipped:
         print(f"\nNOT READ ({len(skipped)}): " + ", ".join(f"{n} {k}" for k, n in Counter(k for _, k in skipped).items()))
-        for r, k in [x for x in skipped if x[1] not in ("media", "binary", "lockfile", "fact-check report", "petitions tracker", "copy of an annex", posts.KIND)]:
+        for r, k in [x for x in skipped if x[1] not in ("media", "binary", "lockfile", "fact-check report", "petitions tracker", "copy of an annex", posts.KIND, STORY)]:
             print(f"  {k}: {r}")
 
 

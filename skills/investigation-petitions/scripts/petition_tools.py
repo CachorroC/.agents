@@ -25,7 +25,7 @@ import petition_files
 
 HERE = Path(__file__).resolve().parent
 REPORT = petition_files.TRACKER
-OWN = {"PLAN.md", "context.md", "DRAFT.md", "factcheck.md", "investigation-factcheck.md", "secop.md", "interviews.md", "fieldwork.md", "species.md"} | petition_files.TRACKERS   # never evidence
+OWN = {"plan.md", "investigation-plan.md", "context.md", "draft.md", "investigation-draft.md", "factcheck.md", "investigation-factcheck.md", "secop.md", "interviews.md", "fieldwork.md", "species.md"} | petition_files.TRACKERS   # never evidence
 RECORD = re.compile(r"\n*<!-- investigation-petitions record\b.*?-->\s*", re.S)
 TERMS = {"documents": 10, "documentos": 10, "general": 15, "consultation": 30, "consulta": 30}
 STATUS = {"not filed": "unfiled", "sin radicar": "unfiled", "in term": "term", "en término": "term",
@@ -325,7 +325,7 @@ def prepare(a):
             and re.search(r"(?i)petici|radica|respuesta|anexo|captura|pantallazo|screenshot|constancia|sdqs", x)]
     if look:
         print("\nIMAGES THAT MAY PROVE A FILING OR BE AN ANNEX (look at them): " + "; ".join(look))
-    bad = [s["path"] for s in src if s["status"] != "ok"] + [f"{x} ({k})" for x, k in m["skipped"] if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "petitions tracker", "copy of an annex", posts.KIND)]
+    bad = [s["path"] for s in src if s["status"] != "ok"] + [f"{x} ({k})" for x, k in m["skipped"] if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "draft of the story", "petitions tracker", "copy of an annex", posts.KIND)]
     if bad:
         print("\nNO TEXT YET (rerun with --ocr or look at the pages): " + "; ".join(bad))
     if doc:
@@ -566,7 +566,7 @@ def check(a):
         if x and int(x[1]) != n:
             fail.append(f"the header says {x[0]}, but the tables have {n} {what}")
     for x in dict.fromkeys(x for n in (2, 3) for x in re.findall(r"`([^`\n]+\.\w{2,5})`", section(doc, n))):
-        plan = x.lower() == "PLAN.md" and f"`{x}`" not in section(doc, 3) and all(word(q[6], STATUS) == "unfiled" for q in ps if len(q) == 9 and f"`{x}`" in q[8])
+        plan = x.lower() == "plan.md" and f"`{x}`" not in section(doc, 3) and all(word(q[6], STATUS) == "unfiled" for q in ps if len(q) == 9 and f"`{x}`" in q[8])
         if plan or x.lower().endswith(".zip") and (folder / x).is_file():      # a proposal of the plan, or the ZIP itself and not a file in it
             continue
         if x not in every and not re.search(r"(?i)not received|no recibido|falta|missing|removed|retirad", next((l for l in doc.splitlines() if f"`{x}`" in l), "")):

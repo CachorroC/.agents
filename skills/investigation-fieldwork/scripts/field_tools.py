@@ -25,7 +25,7 @@ from folder_tools import kind_of
 REPORT = "FIELDWORK.md"
 DATA = "fieldwork/data"
 CSVS = ("visits", "records", "photos")
-CHAIN = {"PLAN.md", "context.md", "DRAFT.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md",
+CHAIN = {"plan.md", "investigation-plan.md", "context.md", "draft.md", "investigation-draft.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md",
          "secop.md", "interviews.md", "species.md"}  # may ask for fieldwork, never field data. Two of them have an old and a new name
 TODO = re.compile(r"(?i)(?:^|[^a-z])(?:pendientes?|tareas?|tasks?|to-?do)(?:[^a-z].*)?\.(?:md|txt)$")      # lists of tasks the user keeps by hand
 ASKS = re.compile(r"(?i)\b(?:(?:trabajo|salida|verificaci[oó]n|visita) (?:de|en) (?:campo|terreno)|en (?:campo|terreno)|visita(?:r|s)?|recorrer|recorridos?|a pie|puntos? fijos?|"
@@ -601,7 +601,7 @@ def prepare(a):
         if rest:
             print("- audio and others: " + "; ".join(rest[:20]))
     bad = [s["path"] for s in src if s["status"] != "ok"] + [f"{x} ({k})" for x, k in m["skipped"]
-           if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
+           if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "draft of the story", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
     if bad:
         print("\nNO TEXT YET (rerun with --ocr or look at the pages): " + "; ".join(bad))
     want, known = requests(folder), recorded(rec, "ask")

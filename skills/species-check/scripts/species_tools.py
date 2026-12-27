@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import guide_files
 REPORT = "SPECIES.md"
-OWN = {"PLAN.md", "context.md", "DRAFT.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md",
+OWN = {"plan.md", "investigation-plan.md", "context.md", "draft.md", "investigation-draft.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md",
        "interviews.md", "fieldwork.md", "secop.md", "data.md", "post.md", "publish.md", REPORT.lower()}      # guides and drafts, never the source of a plant list
 RECORD = re.compile(r"\n*<!-- species-check record\b.*?-->\s*", re.S)
 API = "https://api.gbif.org/v1/"

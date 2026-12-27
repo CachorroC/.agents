@@ -22,7 +22,7 @@ sys.path.insert(0, str(HERE))
 import post_files as posts
 import guide_files
 REPORT = "SECOP.md"
-OWN = {"PLAN.md", "context.md", "DRAFT.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md", "interviews.md", "fieldwork.md", "species.md", REPORT.lower()}  # never evidence
+OWN = {"plan.md", "investigation-plan.md", "context.md", "draft.md", "investigation-draft.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md", "interviews.md", "fieldwork.md", "species.md", REPORT.lower()}  # never evidence
 RECORD = re.compile(r"\n*<!-- investigation-secop record\b.*?-->\s*", re.S)
 BASE = "https://www.datos.gov.co"
 CO1 = re.compile(r"\bCO1\.(?:PCCNTR|BDOS|REQ|NTC|CTRMOD)\.\d+\b")
@@ -539,7 +539,7 @@ def prepare(a):
         print("\nSECOP SNAPSHOTS: " + "; ".join(f"{k} ({v}, {(a.today - dt.date.fromisoformat(v)).days} days old)" for k, v in snaps.items()))
     if [x for x in known if x not in snaps]:
         print("NO SNAPSHOT YET: " + ", ".join([x for x in known if x not in snaps][:20]))
-    bad = [s["path"] for s in src if s["status"] != "ok"] + [f"{x} ({k})" for x, k in m["skipped"] if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
+    bad = [s["path"] for s in src if s["status"] != "ok"] + [f"{x} ({k})" for x, k in m["skipped"] if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "draft of the story", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
     if bad:
         print("\nNO TEXT YET (rerun with --ocr or look at the pages): " + "; ".join(bad))
     if pics:

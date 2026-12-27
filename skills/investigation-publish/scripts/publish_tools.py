@@ -82,7 +82,7 @@ def answer(fc):
 
 def sources(folder):
     """{path: sha} of everything in the folder that isn't made by the chain"""
-    made = {NAME.lower(), DRAFT, chain.CONTEXT.lower(), chain.PLAN}
+    made = {NAME.lower(), DRAFT.lower(), chain.CONTEXT.lower(), chain.PLAN.lower()}
     return {rel: chain.sha(p) for p, rel in chain.files(folder) if rel.lower() not in made and p.suffix.lower().lstrip(".") not in chain.QUIET}
 
 

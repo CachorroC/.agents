@@ -22,7 +22,7 @@ import petition_files as petitions
 
 PLAN, CONTEXT, DRAFT, REPORT = "PLAN.md", "CONTEXT.md", "DRAFT.md", "FACTCHECK.md"
 OLD_REPORT = "investigation-factcheck.md"      # its name before; prepare renames it
-NOT_EVIDENCE = {PLAN.lower(), CONTEXT.lower(), DRAFT, REPORT.lower(), OLD_REPORT} | petitions.TRACKERS
+NOT_EVIDENCE = {PLAN.lower(), "investigation-plan.md", CONTEXT.lower(), DRAFT.lower(), "investigation-draft.md", REPORT.lower(), OLD_REPORT} | petitions.TRACKERS
 VERDICTS = {"supported": "supported", "respaldada": "supported", "respaldado": "supported",
             "weak": "weak", "débil": "weak", "debil": "weak",
             "contradicted": "contradicted", "contradicha": "contradicted", "contradicho": "contradicted",
@@ -297,7 +297,7 @@ def prepare(a):
         note += "".join(f"  <- {x}" for x in s.get("notes", []) if "LOOK AT THEM" in x)
         print(f"  {s['id']} {s['path']}" + (f" ({s['change']} since CONTEXT.md)" if s["change"] != "unchanged" and (folder / CONTEXT).exists() else "") + note)
     print("NOT EVIDENCE (generated or planning files): " + (", ".join(f"{s['id']} {s['path']}" for s in src.values() if not evidence(s)) or "none"))
-    out = [f"{k}: {x}" for x, k in m["skipped"] if k not in ("binary", "lockfile", "software folder", "existing CONTEXT.md", "fact-check report", "petitions tracker", "petition not filed yet", "copy of an annex", interviews.KIND, guides.KIND, posts.KIND)]
+    out = [f"{k}: {x}" for x, k in m["skipped"] if k not in ("binary", "lockfile", "software folder", "existing CONTEXT.md", "fact-check report", "petitions tracker", "petition not filed yet", "copy of an annex", interviews.KIND, guides.KIND, posts.KIND, "draft of the story")]
     if out:
         print("NOT READ BY THIS SCRIPT:\n" + "\n".join("  " + x for x in out))
     for x in petitions.summary(folder) + interviews.summary(folder) + guides.summary(folder):

@@ -24,7 +24,7 @@ from datakit import blank, fold, show
 
 REPORT = "DATA.md"
 OURS = re.compile(r"^data/(?:(?:clean|log)/D\d{2,}-[^/]+\.csv|log/written\.csv|recipes/(?:D\d{2,}-[^/]+|figures|datakit)\.py|figures\.csv)$")      # made by this skill. data/extracted/ is a copy of a source
-CHAIN = {"PLAN.md", "context.md", "DRAFT.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md",
+CHAIN = {"plan.md", "investigation-plan.md", "context.md", "draft.md", "investigation-draft.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md",
          "secop.md", "interviews.md", "fieldwork.md", "species.md"}
 OTHERS = re.compile(r"^(?:fieldwork/data/[^/]+\.csv|(?:secop|species)/[^/]+\.json)$")       # kept by another skill: they can be used, never cleaned here
 TABLES = ("csv", "tsv", "xlsx", "xlsm", "json", "geojson", "sqlite", "sqlite3", "db", "gpkg", "xls", "ods")
@@ -480,7 +480,7 @@ def prepare(a):
             plain.append(s["star"] + s["path"])
     if plain:
         print("- no sign of data: " + "; ".join(plain))
-    bad = [f"{x} ({k})" for x, k in m["skipped"] if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
+    bad = [f"{x} ({k})" for x, k in m["skipped"] if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "draft of the story", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
     pics = [x for x, k in m["skipped"] if k == "media" and x.lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".heic", ".tif", ".tiff"))]
     if bad:
         print("\nNOT READ: " + "; ".join(bad))
