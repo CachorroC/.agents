@@ -1,6 +1,6 @@
 ---
 name: "investigation-petitions"
-description: Follows every derecho de petición of a journalistic investigation, keeps PETITIONS.md and writes the petitions as ready-to-sign .docx files on the user's template, in one folder per institution with its anexos, never duplicating. Records radicado, legal deadline in Colombian business days and annexes, compares each question with the reply, flags evasions, and drafts the follow-up petition, insistencia or recurso. Use when the user mentions a petition, a radicado, an entity's reply, an overdue answer, a refusal by reserva, a traslado or a prórroga, or wants the petitions of investigation-plan.md in Word. Run again when a reply, annex or any new file arrives or to refresh deadlines. Also in Spanish - "llegó la respuesta de la EAAB", "¿ya se venció el derecho de petición?", "qué evadieron", "redacta la insistencia", "genera los derechos de petición en Word". Not for deciding what to ask in a new investigation (investigation-plan) or summarizing the folder (investigation-context).
+description: Follows every derecho de petición of a journalistic investigation, keeps PETITIONS.md and writes the petitions as ready-to-sign .docx files on the user's template, in one folder per institution with its anexos, never duplicating. Records radicado, legal deadline in Colombian business days and annexes, compares each question with the reply, flags evasions, and drafts the follow-up petition, insistencia or recurso. Use when the user mentions a petition, a radicado, an entity's reply, an overdue answer, a refusal by reserva, a traslado or a prórroga, or wants the petitions of PLAN.md in Word. Run again when a reply, annex or any new file arrives or to refresh deadlines. Also in Spanish - "llegó la respuesta de la EAAB", "¿ya se venció el derecho de petición?", "qué evadieron", "redacta la insistencia", "genera los derechos de petición en Word". Not for deciding what to ask in a new investigation (investigation-plan) or summarizing the folder (investigation-context).
 ---
 
 # Investigation petitions
@@ -45,10 +45,10 @@ It walks every subfolder, ZIP file and email attachment, extracts the text to `<
 - **Images that may prove a filing**: open them. A screenshot of the portal is often the only proof of the radicado.
 - **`RENAMED`**: the tracker used to be called `investigation-petitions.md`. It is the same file; carry on with step 7.
 - **`generated here as D1`**: a Word file this skill made. It is a draft until a proof of filing says otherwise.
-- **Petitions drafted in `investigation-plan.md`**: they aren't filings. For each one that has no equivalent in the folder, add a row with the status *not filed*, its questions as *pending*, and a draft in section 4, so that it gets its Word file. Bring over its text as it is, with its `[POR CONFIRMAR]` marks: whether the entity is competent is still open.
+- **Petitions drafted in `PLAN.md`**: they aren't filings. For each one that has no equivalent in the folder, add a row with the status *not filed*, its questions as *pending*, and a draft in section 4, so that it gets its Word file. Bring over its text as it is, with its `[POR CONFIRMAR]` marks: whether the entity is competent is still open.
 - **Neither filings nor a plan**: if the user pasted a radicado or a reply in the chat, work with that and say that the document should be saved in the folder. Otherwise say what you need: the petition as filed, the proof of filing, and any reply.
 
-Read `investigation-plan.md` and `CONTEXT.md` if they exist. The plan says what each petition was meant to find out, which tells you which gaps matter. Neither is evidence of what was filed or answered: a petition is often edited before filing, so compare with the text that was actually filed.
+Read `PLAN.md` and `CONTEXT.md` if they exist. The plan says what each petition was meant to find out, which tells you which gaps matter. Neither is evidence of what was filed or answered: a petition is often edited before filing, so compare with the text that was actually filed.
 
 If `DATA.md` exists, `prepare` prints its datasets, figures and doubts. It is kept by `investigation-data`, and it is a guide, not evidence. Use it in two ways:
 
@@ -83,16 +83,16 @@ Split the petition into questions, with IDs `P01.1`, `P01.2`... One per thing th
 
 Then read the whole reply, annexes included, and look for each answer. Entities often answer out of order, in a table, or in an annex. Decide only after opening the annex: "se adjunta" is a promise, not an answer.
 
-| Verdict | In Spanish | When |
-|---|---|---|
-| **answered** | respondida | It gives what was asked: same thing, period, place, level of detail and a usable format |
-| **partial** | parcial | It gives some of it. Say exactly which years, fields, places or documents are missing |
-| **evaded** | evadida | It mentions the subject and doesn't answer |
-| **refused** | negada | It says no and gives a reason |
-| **no answer** | sin respuesta | The reply passes over it, or the term is over and there is no reply |
-| **doesn't exist** | no existe | It states that it doesn't have the information. This is an answer, and sometimes the finding |
-| **forwarded** | trasladada | It was sent to another entity |
-| **pending** | pendiente | The term is still running |
+| Verdict           | In Spanish    | When                                                                                         |
+| ----------------- | ------------- | -------------------------------------------------------------------------------------------- |
+| **answered**      | respondida    | It gives what was asked: same thing, period, place, level of detail and a usable format      |
+| **partial**       | parcial       | It gives some of it. Say exactly which years, fields, places or documents are missing        |
+| **evaded**        | evadida       | It mentions the subject and doesn't answer                                                   |
+| **refused**       | negada        | It says no and gives a reason                                                                |
+| **no answer**     | sin respuesta | The reply passes over it, or the term is over and there is no reply                          |
+| **doesn't exist** | no existe     | It states that it doesn't have the information. This is an answer, and sometimes the finding |
+| **forwarded**     | trasladada    | It was sent to another entity                                                                |
+| **pending**       | pendiente     | The term is still running                                                                    |
 
 **What counts as an evasion.** Name the type, because each one calls for a different follow-up:
 
@@ -113,15 +113,15 @@ Also compare across the replies. Two entities that each name the other as respon
 
 Read `references/legal.md`. In short:
 
-| What happened | What fits |
-|---|---|
-| Refusal by *reserva* or confidentiality | **Insistencia**, 10 business days from the notification of the refusal |
-| Refusal invoking defence, national security or international relations | **Reposición**, only 3 days, and insistence *en subsidio* |
-| Evasion, partial answer, question passed over, missing annex | **Follow-up petition** limited to what is missing |
-| The term is over and there is no reply | **Requerimiento** to the same entity. Tutela is available: tell the user, and draft it only if they ask |
-| The reply is a decision and says which *recursos* it admits | That recurso, within the term it states |
-| "It doesn't exist" | A petition asking for the certification, or for who should have it, if it matters to the story |
-| "Not our competence", without a transfer | Requerimiento to transfer it under article 21, plus a petition to the competent entity if it is known |
+| What happened                                                          | What fits                                                                                               |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Refusal by *reserva* or confidentiality                                | **Insistencia**, 10 business days from the notification of the refusal                                  |
+| Refusal invoking defence, national security or international relations | **Reposición**, only 3 days, and insistence *en subsidio*                                               |
+| Evasion, partial answer, question passed over, missing annex           | **Follow-up petition** limited to what is missing                                                       |
+| The term is over and there is no reply                                 | **Requerimiento** to the same entity. Tutela is available: tell the user, and draft it only if they ask |
+| The reply is a decision and says which *recursos* it admits            | That recurso, within the term it states                                                                 |
+| "It doesn't exist"                                                     | A petition asking for the certification, or for who should have it, if it matters to the story          |
+| "Not our competence", without a transfer                               | Requerimiento to transfer it under article 21, plus a petition to the competent entity if it is known   |
 
 Two traps:
 
@@ -146,14 +146,14 @@ For each draft it creates `./<INSTITUTION>/` in the root, using the short name i
 
 **Annexes.** It copies each file named in the draft's `Anexos` to `./JBB/anexos/`. The originals stay where they are. Without annexes there is no `anexos/` folder. Name only files that exist and that the petition needs: whatever goes there will be handed to the entity. Never annex interviews, notes, anything marked off the record, or a file that reveals a source or the hypothesis; if a petition seems to need one, ask the user.
 
-| It prints | What to do |
-|---|---|
-| `MADE` | Convert it to PDF and look at every page: nothing cut, signature beside the name. Tell the user about the marks highlighted in yellow |
-| `ANNEX MISSING` | The file isn't in the folder. Correct the path, or tell the user what has to be added. The petition mentions an annex that isn't there, so it can't be filed yet |
-| `SAME INSTITUTION` | The folder already had another petition. Read both and make sure that they ask for different things |
-| `SKIPPED ... already made` | Nothing. If it adds that the text no longer matches, the user edited it or something new arrived: leave the file alone and tell them what changed, so they can decide |
-| `SKIPPED ... already exists` | Open the file it names. If it really is the same petition, remove the draft and point its questions to that file. If the script is wrong, say so and ask before going on |
-| `NOT COMPARED` | Scans without text: rerun `prepare` and `docx` with `--ocr`, or look at them, before trusting that there are no duplicates |
+| It prints                    | What to do                                                                                                                                                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `MADE`                       | Convert it to PDF and look at every page: nothing cut, signature beside the name. Tell the user about the marks highlighted in yellow                                                                                          |
+| `ANNEX MISSING`              | The file isn't in the folder. Correct the path, or tell the user what has to be added. The petition mentions an annex that isn't there, so it can't be filed yet                                                               |
+| `SAME INSTITUTION`           | The folder already has other petitions to that entity, in any subfolder, filed or not. Read them and make sure that they ask for different things. If one isn't filed yet, tell the user that both could go in a single letter |
+| `SKIPPED ... already made`   | Nothing. If it adds that the text no longer matches, the user edited it or something new arrived: leave the file alone and tell them what changed, so they can decide                                                          |
+| `SKIPPED ... already exists` | Open the file it names. If it really is the same petition, remove the draft and point its questions to that file. If the script is wrong, say so and ask before going on                                                       |
+| `NOT COMPARED`               | Scans without text: rerun `prepare` and `docx` with `--ocr`, or look at them, before trusting that there are no duplicates                                                                                                     |
 
 If the user wants a new version of a petition that exists, they delete or rename the old file and run this again. That a file is in the institution's folder doesn't mean that it was filed: its row in section 2 says so. Files that an older version left in `por-radicar/` stay there unless the user asks to move them. The template carries the signature, so each file is signed from the start: remind the user to read it before sending it.
 
@@ -182,9 +182,9 @@ Write in the language the user works in, with the petitions and quotes in Spanis
 **2. Petitions.**
 
 ```markdown
-| ID | Entity | Filing no. | Received | Type | Due | Status | Answered | Files |
-|---|---|---|---|---|---|---|---|---|
-| P01 | EAAB | E-2026-104512 | 2026-11-20 | documents | 2026-12-04 | answered in part | 2026-12-10 (late) | `peticiones/eaab.pdf`; `respuestas/eaab.pdf` |
+| ID  | Entity | Filing no.    | Received   | Type      | Due        | Status           | Answered          | Files                                        |
+| --- | ------ | ------------- | ---------- | --------- | ---------- | ---------------- | ----------------- | -------------------------------------------- |
+| P01 | EAAB   | E-2026-104512 | 2026-11-20 | documents | 2026-12-04 | answered in part | 2026-12-10 (late) | `peticiones/eaab.pdf`; `respuestas/eaab.pdf` |
 ```
 
 Status: `not filed`, `in term`, `overdue`, `answered in full`, `answered in part`, `refused`, `forwarded`, `closed` (`sin radicar`, `en término`, `vencida`, `respondida`, `respondida en parte`, `negada`, `trasladada`, `cerrada`). For an extension, the new date followed by `extended` (`prórroga`). In *Files*, the petition, its proof and its reply.
@@ -195,17 +195,17 @@ Status: `not filed`, `in term`, `overdue`, `answered in full`, `answered in part
 ### P01 · EAAB · E-2026-104512
 What it was meant to find out, and anything that moved the clock.
 
-| ID | What was asked | Verdict | What was answered | Source | What is missing |
-|---|---|---|---|---|---|
-| P01.1 | Volumen retirado por mes, 2022-2024 | partial | “se retiraron 1.840 m³ en 2024” | `respuestas/eaab.pdf` p. 2 | 2022 and 2023, and the monthly breakdown |
-| P01.2 | Informes de interventoría | evaded (link) | “puede consultarse en SECOP II” | `respuestas/eaab.pdf` p. 3 | The reports, or the exact process number |
+| ID    | What was asked                      | Verdict       | What was answered               | Source                     | What is missing                          |
+| ----- | ----------------------------------- | ------------- | ------------------------------- | -------------------------- | ---------------------------------------- |
+| P01.1 | Volumen retirado por mes, 2022-2024 | partial       | “se retiraron 1.840 m³ en 2024” | `respuestas/eaab.pdf` p. 2 | 2022 and 2023, and the monthly breakdown |
+| P01.2 | Informes de interventoría           | evaded (link) | “puede consultarse en SECOP II” | `respuestas/eaab.pdf` p. 3 | The reports, or the exact process number |
 
 **Annexes**
 
-| Annex | Announced in | Received | State |
-|---|---|---|---|
-| Anexo 1, contratos | `respuestas/eaab.pdf` p. 1 | `respuestas/anexo1.xlsx` | Opens, 14 rows |
-| Anexo 2, cronograma | `respuestas/eaab.pdf` p. 1 | not received | Claimed in draft D1 |
+| Annex               | Announced in               | Received                 | State               |
+| ------------------- | -------------------------- | ------------------------ | ------------------- |
+| Anexo 1, contratos  | `respuestas/eaab.pdf` p. 1 | `respuestas/anexo1.xlsx` | Opens, 14 rows      |
+| Anexo 2, cronograma | `respuestas/eaab.pdf` p. 1 | not received             | Claimed in draft D1 |
 ```
 
 Quote as briefly as possible, in “ ” or « », with the exact words. For an unanswered question, leave the source as `—`.
@@ -240,12 +240,12 @@ Running the skill again always means bringing the existing file up to date, neve
 
 **Time is new data too.** `NOTHING NEW` means that no file changed, but a term may have run out since. Go through `DEADLINES`: move petitions from *in term* to *overdue* and their questions from *pending* to *no answer*, draft what that requires, and rewrite section 1. Look also at what `DATA.md` lists as *still missing*: that file can change without a new source, and a gap that appeared there may need a question. If truly nothing changed, say so in one line and leave the file alone.
 
-| `prepare` says | What to do |
-|---|---|
-| `NEW` | Read it whole and decide what it is. A **reply**: compare it with every question of its petition, including those already marked as answered. A **proof of filing**: fill in the number and the date, and compute the term. An **annex** that was missing: check it against the questions that depended on it. A **petition**: add it. **Another kind of document** (a contract, a dataset, an interview): see whether it answers an open question or contradicts a reply. If a reply brings a table, tell the user to run `investigation-data` on it |
-| `CHANGED` | Read the new version and redo what cites it |
-| `MOVED` | Update the path |
-| `REMOVED` | What rested on it loses its support. Say so, and don't delete the row |
+| `prepare` says | What to do                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEW`          | Read it whole and decide what it is. A **reply**: compare it with every question of its petition, including those already marked as answered. A **proof of filing**: fill in the number and the date, and compute the term. An **annex** that was missing: check it against the questions that depended on it. A **petition**: add it. **Another kind of document** (a contract, a dataset, an interview): see whether it answers an open question or contradicts a reply. If a reply brings a table, tell the user to run `investigation-data` on it |
+| `CHANGED`      | Read the new version and redo what cites it                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `MOVED`        | Update the path                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `REMOVED`      | What rested on it loses its support. Say so, and don't delete the row                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 Then:
 
@@ -258,10 +258,10 @@ Add the entry at the top of section 7. Every new, changed or removed file goes t
 
 ```markdown
 ### 2026-12-26
-| New, changed or removed | What it changes |
-|---|---|
+| New, changed or removed             | What it changes                        |
+| ----------------------------------- | -------------------------------------- |
 | `respuestas/eaab-alcance.pdf` (new) | P01.2: evaded → answered. D1 withdrawn |
-| (calendar) | P03: in term → overdue. D4 drafted |
+| (calendar)                          | P03: in term → overdue. D4 drafted     |
 ```
 
 Run `check` and `stamp` again. Tell the user what arrived, which verdicts changed, and whether the next thing to file, or its date, is different now.

@@ -14,6 +14,7 @@ fetch writes only in <folder>/secop/. stamp writes only the hidden block at the 
 folder_tools.py, beside this file, is the reader of investigation-context.
 """
 import argparse, datetime as dt, hashlib, json, re, signal, subprocess, sys, unicodedata, urllib.error, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -21,12 +22,12 @@ sys.path.insert(0, str(HERE))
 import post_files as posts
 import guide_files
 REPORT = "SECOP.md"
-OWN = {"investigation-plan.md", "context.md", "investigation-draft.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md", "interviews.md", "fieldwork.md", REPORT.lower()}  # never evidence
+OWN = {"PLAN.md", "context.md", "DRAFT.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md", "interviews.md", "fieldwork.md", "species.md", REPORT.lower()}  # never evidence
 RECORD = re.compile(r"\n*<!-- investigation-secop record\b.*?-->\s*", re.S)
 BASE = "https://www.datos.gov.co"
 CO1 = re.compile(r"\bCO1\.(?:PCCNTR|BDOS|REQ|NTC|CTRMOD)\.\d+\b")
 CONSTANCIA = re.compile(r"(?<![\d-])\d{2}-\d{1,2}-\d{5,9}(?![\d-])")
-REF = re.compile(r"(?i)\b(?:contrato|convenio|proceso|licitaci[oó]n|adici[oó]n|pr[oó]rroga|otros[ií])\b[^\n]{0,45}?((?:[A-Z]{2,10}[- ])+(?:[A-Z]+[- ])*\d{1,5}(?:[- ](?:DE )?\d{4})|\d{1,5} de (?:19|20)\d{2})")
+REF = re.compile(r"(?i)\b(?:contrato|convenio|proceso|licitaci[oó]n|adici[oó]n|pr[oó]rroga|otros[ií])\b[^\n]{0,45}?((?:[A-Z]{2,10}[- ])+(?:[A-Z]+[- ])*\d{1,5}(?:[- ](?:DE )?\d{4})|\d{1,5} de (?:19|20)\d{2}|\d-\d{2}-\d{5}-\d{3,5}-\d{4}|[A-Z]{2,10}(?:-[A-Z]{2,10})*-(?:19|20)\d{5,7}|(?:19|20)\d{6}(?!\d))")
 SIGNS = {
     "previous studies": r"estudios? previos?|an[aá]lisis del sector|estudio de mercado",
     "terms": r"pliegos? de condiciones|invitaci[oó]n p[uú]blica|t[eé]rminos de referencia|adenda",
@@ -373,36 +374,60 @@ def fetch(a):
 
 
 def spellings(word):
-    """The portal tells JARDIN from JARDÍN, so try the word plain and with each vowel accented"""
+    """The portal tells JARDIN from JARDÍN, so try the word as typed, plain, and with each vowel accented"""
     w = "".join(c if c in "Ññ" else "".join(x for x in unicodedata.normalize("NFKD", c) if not unicodedata.combining(x)) for c in word).upper()
-    return [w] + [w[:i] + "ÁÉÍÓÚ"["AEIOU".index(c)] + w[i + 1:] for i, c in enumerate(w) if c in "AEIOU"]
+    return list(dict.fromkeys([word.upper(), w] + [w[:i] + "ÁÉÍÓÚ"["AEIOU".index(c)] + w[i + 1:] for i, c in enumerate(w) if c in "AEIOU"]))
 
 
 def search(a):
-    w = lambda col, s: ["(" + " OR ".join(f"upper({col}) like '%{esc(v)}%'" for v in spellings(x)) + ")" for x in s.split()]
-    two = w("descripcion_del_proceso", a.text) + (w("nombre_entidad", a.entity) if a.entity else [])
-    one = w("detalle_del_objeto_a_contratar", a.text) + (w("nombre_entidad", a.entity) if a.entity else [])
-    if a.nit:
-        n = re.sub(r"\D", "", a.nit.split("-")[0])[:9]
-        two.append(f"(nit_entidad={n} OR nit_entidad between {n}0 and {n}9)")       # a number there, with or without the check digit
-        one.append(f"nit_de_la_entidad like '{n}%'")                               # and text here
-    if a.year:
-        two.append(f"fecha_de_firma between '{a.year}-01-01T00:00:00' and '{a.year}-12-31T23:59:59'")
-        one.append(f"anno_firma_contrato='{a.year}'")
-    qs = [("SECOP II", "jbjy-vk9h", {"$select": "id_contrato,proceso_de_compra,referencia_del_contrato,nombre_entidad,proveedor_adjudicado,valor_del_contrato,fecha_de_firma,descripcion_del_proceso", "$where": " AND ".join(two)}),
-          ("SECOP I", "f789-7hwg", {"$select": "numero_de_constancia,numero_de_proceso,numero_de_contrato,nombre_entidad,nom_razon_social_contratista,cuantia_contrato,fecha_de_firma_del_contrato,detalle_del_objeto_a_contratar", "$where": " AND ".join(one)})]
-    for name, ds, q in qs:
-        try:
-            u = link(a.base, ds, q | {"$limit": 50})
-            with urllib.request.urlopen(u, timeout=90) as r:
-                got = json.load(r)
-            print(f"{name}: {len(got)}{' or more' if len(got) == 50 else ''}")
-            for x in got:
-                print("- " + " | ".join(str(v)[:140] for v in x.values()))
-        except (OSError, ValueError) as e:
-            print(f"{name}: no access or error ({e}). Open in a browser:\n  {u}")
-    print("The words must be the ones the entity used. No hits isn't proof that there is no contract: try synonyms, and the entity's name instead of its NIT")
-    return 0
+    """Full text ($q), because a LIKE over these tables times out. The words are then checked here, in the columns where they must be"""
+    text, entity = a.text.split(), (a.entity or "").split()
+    words = text + entity
+    asks = {" ".join(words), " ".join(spellings(w)[1 if len(spellings(w)) > 1 and w.upper() != spellings(w)[1] else 0] for w in words)}
+    asks |= {" ".join(words[:i] + [v] + words[i + 1:]) for i, w in enumerate(words) for v in spellings(w)}      # one accent at a time
+    asks = sorted({x.upper() for x in asks})
+    n = re.sub(r"\D", "", a.nit.split("-")[0])[:9] if a.nit else ""
+    kinds = [("SECOP II, contracts", "jbjy-vk9h", "id_contrato", "descripcion_del_proceso", "nombre_entidad", "nit_entidad", "fecha_de_firma",
+              "id_contrato,proceso_de_compra,referencia_del_contrato,nombre_entidad,proveedor_adjudicado,valor_del_contrato,fecha_de_firma,descripcion_del_proceso"),
+             ("SECOP II, processes (also those whose contract isn't in the table above)", "p6dx-8zbt", "id_del_proceso", "descripci_n_del_procedimiento", "entidad", "nit_entidad", "fecha_de_publicacion_del",
+              "id_del_portafolio,referencia_del_proceso,entidad,nombre_del_proveedor,precio_base,valor_total_adjudicacion,fecha_de_publicacion_del,descripci_n_del_procedimiento"),
+             ("SECOP I", "f789-7hwg", "uid", "detalle_del_objeto_a_contratar", "nombre_entidad", "nit_de_la_entidad", "fecha_de_firma_del_contrato",
+              "numero_de_constancia,numero_de_proceso,numero_de_contrato,nombre_entidad,nom_razon_social_contratista,cuantia_contrato,fecha_de_firma_del_contrato,detalle_del_objeto_a_contratar")]
+
+    def ask(job):
+        (_, ds, key, obj, who, nit, date, cols), q = job
+        where = ([f"(nit_entidad={n} OR nit_entidad between {n}0 and {n}9)" if ds == "jbjy-vk9h" else f"starts_with({nit}, '{n}')"] if n else []) + \
+            ([f"{date} between '{a.year}-01-01T00:00:00' and '{a.year}-12-31T23:59:59'"] if a.year else [])       # the NIT is a number only in the first
+        u = link(a.base, ds, {"$q": q, "$select": ",".join(dict.fromkeys([key, nit, *cols.split(",")])), "$limit": 1000} | ({"$where": " AND ".join(where)} if where else {}))
+        for again in (1, 0):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "investigation-secop"}), timeout=25) as r:
+                    return json.load(r), "", u
+            except (OSError, ValueError) as e:
+                err = str(e) + (" " + e.read()[:150].decode("utf-8", "replace") if hasattr(e, "read") else "")
+        return [], err, u
+
+    code = 0
+    with ThreadPoolExecutor(6) as pool:
+        for kind in kinds:
+            name, ds, key, obj, who, nit, date, cols = kind
+            got, failed, full = {}, [], False
+            for rs, err, u in pool.map(ask, [(kind, q) for q in asks]):
+                failed += [(err, u)] if err else []
+                full |= len(rs) == 1000
+                for r in rs:
+                    have, ent = norm(str(r.get(obj, ""))), norm(str(r.get(who, "")))
+                    if all(norm(w) in have for w in text) and all(norm(w) in ent for w in entity) and str(r.get(nit, "")).startswith(n) and (not a.year or str(r.get(date, "")).startswith(str(a.year))):
+                        got.setdefault(json.dumps([r.get(c) for c in cols.split(",")]), r)
+            print(f"{name}: {len(got)}" + (f", INCOMPLETE: {len(failed)} of {len(asks)} queries failed ({failed[0][0]}). Run it again, or open in a browser:\n  {failed[0][1]}" if failed else "")
+                  + (", INCOMPLETE: too many matches, add words, --entity or --year" if full else ""), flush=True)
+            code |= bool(failed)
+            for r in sorted(got.values(), key=lambda r: str(r.get(date, "")), reverse=True)[:50]:
+                print("- " + " | ".join(str(r.get(c, "—"))[:140] for c in cols.split(",")))
+            if len(got) > 50:
+                print(f"  ... and {len(got) - 50} more")
+    print("The words must be the ones the entity used, with their accents if you know them. No hits isn't proof that there is no contract: try synonyms, and fewer words")
+    return int(code)
 
 
 def additions(a):
@@ -488,15 +513,17 @@ def prepare(a):
     for s in src:
         t = text_of(work, s)
         one = " ".join(t.split())
-        signs = [k for k, x in SIGNS.items() if re.search(x, one, re.I)] if not s["path"].startswith("secop/") else ["SECOP snapshot"]
-        found = list(dict.fromkeys(CO1.findall(t) + (CONSTANCIA.findall(t) if re.search(r"(?i)secop|constancia", t) else []) + ([] if s["path"].startswith("secop/") else [" ".join(x.split()) for x in REF.findall(t)])))
+        signs = [k for k, x in SIGNS.items() if re.search(x, one, re.I)] if not re.fullmatch(r"secop/[^/]+\.json", s["path"]) else ["SECOP snapshot"]
+        found = list(dict.fromkeys(CO1.findall(t) + (CONSTANCIA.findall(t) if re.search(r"(?i)secop|constancia", t) else []) + ([] if re.fullmatch(r"secop/[^/]+\.json", s["path"]) else [" ".join(x.split()) for x in REF.findall(t)])))
         for x in found:
             ids.setdefault(x.upper(), []).append(s["path"])
-        if not signs and not found and s["status"] == "ok":
+        look = [x for x in s.get("notes", []) if "LOOK AT THEM" in x]
+        if not signs and not found and not look and s["status"] == "ok":
             quiet.append(s["path"])
             continue
         print(f"- {'* ' if s['path'] in fresh else ''}{s['path']}  -> text/{s['id']}.txt" + (f" [{s['status']}]" if s["status"] != "ok" else "")
-              + (f"\n    signs: {', '.join(signs)}" if signs else "") + (f"\n    numbers: {', '.join(found[:10])}{' ...' if len(found) > 10 else ''}" if found else ""))
+              + (f"\n    signs: {', '.join(signs)}" if signs else "") + (f"\n    numbers: {', '.join(found[:10])}{' ...' if len(found) > 10 else ''}" if found else "")
+              + (f"\n    {'; '.join(look)}" if look else ""))
     if quiet:
         print("- no sign of a contract: " + "; ".join(quiet))
     both = {k: v for k, v in ids.items() if len(set(v)) > 1 and not k.startswith("CO1.CTRMOD")}

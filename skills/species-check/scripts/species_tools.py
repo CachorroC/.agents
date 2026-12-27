@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import guide_files
 REPORT = "SPECIES.md"
-OWN = {"investigation-plan.md", "context.md", "investigation-draft.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md",
+OWN = {"PLAN.md", "context.md", "DRAFT.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md",
        "interviews.md", "fieldwork.md", "secop.md", "data.md", "post.md", "publish.md", REPORT.lower()}      # guides and drafts, never the source of a plant list
 RECORD = re.compile(r"\n*<!-- species-check record\b.*?-->\s*", re.S)
 API = "https://api.gbif.org/v1/"
@@ -326,7 +326,8 @@ def origin(r):
         return v.pop()
     # Kew knows where it is native and doesn't have it in Colombia at all, not even as introduced
     k = next((x["says"] for x in r["records"] if x["source"] == "KEW" and x["says"].get("Colombia") == "not listed"), None)
-    return "introduced" if k else "unresolved"
+    # but if the Catálogo has the plant, even as a synonym without data, Kew's silence isn't enough
+    return "introduced" if k and not any(x["source"] == "CATALOGO" for x in r["records"]) else "unresolved"
 
 
 def signals(r):
@@ -611,10 +612,13 @@ def prepare(a):
     quiet = []
     for s in src:
         p, n = s["path"], len(PLANTY.findall(texts[s["path"]]))
-        if not found.get(p) and n < 2 and s["status"] == "ok":
+        if not found.get(p) and n < 2 and s["status"] == "ok" and not any("LOOK AT THEM" in x for x in s.get("notes", [])):
             quiet.append(p)
             continue
         print(f"- {'* ' if p in fresh else ''}{p}  -> text/{s['id']}.txt" + (f" [{s['status']}]" if s["status"] != "ok" else "") + (f"  ({n} words about plants)" if n else ""))
+        for x in s.get("notes", []):
+            if "LOOK AT THEM" in x:
+                print(f"    {x}")
         if found.get(p):
             print("    names: " + "; ".join(sorted(found[p])))
     if quiet:
@@ -642,12 +646,24 @@ def ordered(folder, doc):
             if any(plain(x[0]) in [plain(y) for y in re.split(r"\s*;\s*", rr[0][1].replace("*", ""))] for x in group[n]):
                 ids.setdefault(n, i)
     top = max([int(i[2:]) for i in (rows(doc) if doc else {})] + [0])
-    out = []
+    out, pending, left = [], f" {plain(section(doc or '', 4))} ", []
+    for i in {i for i in ids.values() if list(ids.values()).count(i) > 1}:      # rows that were merged by hand stay merged
+        same = [n for n in group if ids.get(n) == i]
+        best = max(same, key=lambda n: len(group[n][-1][1]["records"]))
+        group[best] = [x for n in same if n != best for x in group[n]] + group[best]
+        for n in same:
+            if n != best:
+                del group[n]
     for n, g in group.items():
+        if n not in ids and all(f" {plain(x[0])} " in pending for x in g):       # already dealt with in section 4
+            left += [x[0] for x in g]
+            continue
         if n not in ids:
             top += 1
             ids[n] = f"SP{top:02d}"
         out.append((ids[n], [x[0] for x in g], *g[-1][1:]))
+    if left:
+        print("WITHOUT A ROW, because section 4 names them (give them one if they are resolved now): " + "; ".join(left), file=sys.stderr)
     return sorted(out, key=lambda x: int(x[0][2:]))
 
 

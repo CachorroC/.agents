@@ -1,6 +1,6 @@
 # Observation protocol: from the question to the codes
 
-Read this when writing section 3 of `FIELDWORK.md` for the first time, or when a new question or kind of site needs codes. It works for any subject. `investigation-plan.md` decides what is observed; this file supplies the way to record it.
+Read this when writing section 3 of `FIELDWORK.md` for the first time, or when a new question or kind of site needs codes. It works for any subject. `PLAN.md` decides what is observed; this file supplies the way to record it.
 
 ## Contents
 
@@ -34,16 +34,16 @@ The user's or the plan's own categories come first. `references/starting-points.
 
 ## 3. Kinds of evidence, and how each is recorded
 
-| Kind | *How* | What it needs | What it doesn't prove |
-|---|---|---|---|
-| **Things counted**: objects, animals, trees, outlets, people | counted, estimated | What counts as one, and the extent or time covered | A total for places that weren't visited |
-| **Inventory**: each tree, home, panel or well, one by one | observed, counted | A number for each element, in walking order, and its state | Its state on another date |
-| **State or condition**: smell, colour, cover, erosion, working or broken | observed | A scale with a definition, or a photo, for each level | A cause. Nor contamination |
-| **Instrument**: noise, air, water, temperature, flow | measured | Device and model, calibration, position, duration, conditions, repetitions | Breach of a limit, unless the method is the one the rule demands |
-| **Activity data**: electricity, fuel, water, distance, purchases, waste handed over | documented, measured | The period, what it covers, and a photo of the meter or bill without personal data | Emissions, until it is multiplied by a factor with its source |
-| **Action and participation**: people present, tasks done, trees planted, agreements | counted, observed | Who convened, when it was counted, what is still there weeks later | Impact. Attendance isn't result |
-| **Answers to the same question put to everyone** | reported | The exact wording, who was asked and how they were chosen, how many refused | What happens in fact. Nor the opinion of the community |
-| **Presence or absence of the institution**: signs, works, staff, maintenance | observed | The hour, since what works in the morning may be closed in the afternoon | That it never comes |
+| Kind                                                                                | *How*                | What it needs                                                                      | What it doesn't prove                                            |
+| ----------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **Things counted**: objects, animals, trees, outlets, people                        | counted, estimated   | What counts as one, and the extent or time covered                                 | A total for places that weren't visited                          |
+| **Inventory**: each tree, home, panel or well, one by one                           | observed, counted    | A number for each element, in walking order, and its state                         | Its state on another date                                        |
+| **State or condition**: smell, colour, cover, erosion, working or broken            | observed             | A scale with a definition, or a photo, for each level                              | A cause. Nor contamination                                       |
+| **Instrument**: noise, air, water, temperature, flow                                | measured             | Device and model, calibration, position, duration, conditions, repetitions         | Breach of a limit, unless the method is the one the rule demands |
+| **Activity data**: electricity, fuel, water, distance, purchases, waste handed over | documented, measured | The period, what it covers, and a photo of the meter or bill without personal data | Emissions, until it is multiplied by a factor with its source    |
+| **Action and participation**: people present, tasks done, trees planted, agreements | counted, observed    | Who convened, when it was counted, what is still there weeks later                 | Impact. Attendance isn't result                                  |
+| **Answers to the same question put to everyone**                                    | reported             | The exact wording, who was asked and how they were chosen, how many refused        | What happens in fact. Nor the opinion of the community           |
+| **Presence or absence of the institution**: signs, works, staff, maintenance        | observed             | The hour, since what works in the morning may be closed in the afternoon           | That it never comes                                              |
 
 Some rules that these carry:
 
@@ -58,14 +58,14 @@ Some rules that these carry:
 
 Without a fixed effort, a higher figure may only mean a longer look. Choose the measure that fits, write it in *Covered* and repeat it at each visit:
 
-| What is observed | Effort |
-|---|---|
-| A line: bank, road, trail, fence | Its two ends, length, width on each side |
-| An area: plot, park, wetland, fire scar | Area, or plots of a fixed size and how they were chosen |
-| What passes or sounds: birds, trucks, visitors, smoke | Minutes from a fixed point, and the radius |
-| Homes, businesses, facilities | How many exist, how many were approached, how many answered |
-| An event or a community action | From when to when, and at what moment people were counted |
-| Consumption | The period, and how many people, homes or m² it serves |
+| What is observed                                      | Effort                                                      |
+| ----------------------------------------------------- | ----------------------------------------------------------- |
+| A line: bank, road, trail, fence                      | Its two ends, length, width on each side                    |
+| An area: plot, park, wetland, fire scar               | Area, or plots of a fixed size and how they were chosen     |
+| What passes or sounds: birds, trucks, visitors, smoke | Minutes from a fixed point, and the radius                  |
+| Homes, businesses, facilities                         | How many exist, how many were approached, how many answered |
+| An event or a community action                        | From when to when, and at what moment people were counted   |
+| Consumption                                           | The period, and how many people, homes or m² it serves      |
 
 Also set the direction, the number of observers, the time slot and day, and what to do if it can't be finished: note where it stopped, and the visit is *partial*. If something scheduled matters (a collection, a discharge, a shift, a cleaning), visit before and after it.
 

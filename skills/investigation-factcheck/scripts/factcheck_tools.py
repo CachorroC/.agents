@@ -20,7 +20,7 @@ import guide_files as guides
 import interview_files as interviews
 import petition_files as petitions
 
-PLAN, CONTEXT, DRAFT, REPORT = "investigation-plan.md", "CONTEXT.md", "investigation-draft.md", "FACTCHECK.md"
+PLAN, CONTEXT, DRAFT, REPORT = "PLAN.md", "CONTEXT.md", "DRAFT.md", "FACTCHECK.md"
 OLD_REPORT = "investigation-factcheck.md"      # its name before; prepare renames it
 NOT_EVIDENCE = {PLAN.lower(), CONTEXT.lower(), DRAFT, REPORT.lower(), OLD_REPORT} | petitions.TRACKERS
 VERDICTS = {"supported": "supported", "respaldada": "supported", "respaldado": "supported",
@@ -294,6 +294,7 @@ def prepare(a):
     print(f"EVIDENCE: {len(ev)} files, text in {work}/text/S##.txt" + ("" if (folder / CONTEXT).exists() else ". No CONTEXT.md: these IDs may not match the draft's citations; check the draft's source table"))
     for s in ev:
         note = "" if s["status"] == "ok" else f"  <- {s['status'].upper()}: look at the original yourself"
+        note += "".join(f"  <- {x}" for x in s.get("notes", []) if "LOOK AT THEM" in x)
         print(f"  {s['id']} {s['path']}" + (f" ({s['change']} since CONTEXT.md)" if s["change"] != "unchanged" and (folder / CONTEXT).exists() else "") + note)
     print("NOT EVIDENCE (generated or planning files): " + (", ".join(f"{s['id']} {s['path']}" for s in src.values() if not evidence(s)) or "none"))
     out = [f"{k}: {x}" for x, k in m["skipped"] if k not in ("binary", "lockfile", "software folder", "existing CONTEXT.md", "fact-check report", "petitions tracker", "petition not filed yet", "copy of an annex", interviews.KIND, guides.KIND, posts.KIND)]
@@ -586,7 +587,7 @@ if __name__ == "__main__":
             p.add_argument("--rows", type=int, default=6)
         else:
             p.add_argument("folder")
-            p.add_argument("--draft", help="draft path, if it isn't <folder>/investigation-draft.md")
+            p.add_argument("--draft", help="draft path, if it isn't <folder>/DRAFT.md")
         if c == "prepare":
             p.add_argument("--ocr", action="store_true")
         p.add_argument("--work", required=True)

@@ -34,21 +34,21 @@ The script reads these fields from section 4 and puts each one in its place in t
 
 The second part of the title is the **short name of the institution**, and it becomes the name of its folder. Use its usual acronym, the same one in every petition and in section 2: JBB, EAAB, SDA, UAESP, CAR, IDIGER, IDU, IDRD, SDP. Without one, a short name: `Alcaldia Local de Suba`. If the root already has a folder for that institution, use that name.
 
-| Field | What it is |
-|---|---|
-| `Entidad` | Required. The full name, and the office if the reply was signed by one |
-| `Ref` | What follows "Ref: ". Without it, the template's "Derecho de Petición" stays |
-| `Petición` | Required. The text under the title PETICIÓN |
-| `Fundamentos` | Only the grounds to **add**. The template already has three (Constitution, arts. 13, 20, 23 and 74; Ley 1437, arts. 5 and 13 to 33; Ley 1755), and these are numbered from 4 on. For information requests: `Ley 1712 de 2014, de transparencia y acceso a la información pública` |
-| `Anexos` | Documents that are in the folder and go with the petition, one per line: what it is, then its path in backticks. The Word file shows the description and the file name, and the file is copied to `anexos/`. Without the field, "Ninguno." and no folder |
-| `Título` | Replaces the title PETICIÓN. Only for a recurso |
-| `Introducción` | Replaces "hago uso de mi derecho fundamental de petición" in the first sentence. Only for a recurso: `interpongo recurso de insistencia, previsto en el artículo 26 de la Ley 1437 de 2011` |
+| Field          | What it is                                                                                                                                                                                                                                                                        |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Entidad`      | Required. The full name, and the office if the reply was signed by one                                                                                                                                                                                                            |
+| `Ref`          | What follows "Ref: ". Without it, the template's "Derecho de Petición" stays                                                                                                                                                                                                      |
+| `Petición`     | Required. The text under the title PETICIÓN                                                                                                                                                                                                                                       |
+| `Fundamentos`  | Only the grounds to **add**. The template already has three (Constitution, arts. 13, 20, 23 and 74; Ley 1437, arts. 5 and 13 to 33; Ley 1755), and these are numbered from 4 on. For information requests: `Ley 1712 de 2014, de transparencia y acceso a la información pública` |
+| `Anexos`       | Documents that are in the folder and go with the petition, one per line: what it is, then its path in backticks. The Word file shows the description and the file name, and the file is copied to `anexos/`. Without the field, "Ninguno." and no folder                          |
+| `Título`       | Replaces the title PETICIÓN. Only for a recurso                                                                                                                                                                                                                                   |
+| `Introducción` | Replaces "hago uso de mi derecho fundamental de petición" in the first sentence. Only for a recurso: `interpongo recurso de insistencia, previsto en el artículo 26 de la Ley 1437 de 2011`                                                                                       |
 
 Don't write the date, the greeting, the name, the notification address or the closing: they are in the template.
 
 ## First petition, from the plan
 
-`### D1 · Derecho de petición · JBB · P01`. Copy its requests from `investigation-plan.md`, numbered, with period, place, fields and format, and the closing sentence on information that doesn't exist. Leave out the plan's working notes ("purpose", "what the answer could show"), since they reveal the hypothesis.
+`### D1 · Derecho de petición · JBB · P01`. Copy its requests from `PLAN.md`, numbered, with period, place, fields and format, and the closing sentence on information that doesn't exist. Leave out the plan's working notes ("purpose", "what the answer could show"), since they reveal the hypothesis.
 
 ## A. Follow-up petition
 

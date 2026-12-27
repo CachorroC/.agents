@@ -9,13 +9,13 @@ Last step of a chain: `investigation-plan` asks, `investigation-context` records
 
 The risk here is different from the earlier steps. The draft carries its evidence in every paragraph; the post doesn't. Once the marks are gone, a sentence nobody could defend looks the same as a solid one, and the parts written last and read most (headline, summary, captions) are the ones nobody checked. So this skill adds no facts. It selects, orders, cuts and presents, and keeps a table that ties the post to the checked claims.
 
-| File | Role |
-|---|---|
-| `investigation-draft.md` | The story. Section 3 is the text, section 4 the visuals, section 6 what was still open |
-| `FACTCHECK.md` | What may be said and how strongly: a verdict per claim, proposed wordings, who still needs a chance to respond |
-| Photos, audio, video, data | What will be shown. Look at each one yourself |
-| `INTERVIEWS.md`, `FIELDWORK.md`, `DATA.md`, `SECOP.md`, `PETITIONS.md`, `CONTEXT.md` | Guides: conditions of use, restricted places, limits of a figure, pending replies. Never cited to readers |
-| `investigation-plan.md` | The question and the audience. Its hypotheses aren't findings |
+| File                                                                                               | Role                                                                                                           |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `DRAFT.md`                                                                                         | The story. Section 3 is the text, section 4 the visuals, section 6 what was still open                         |
+| `FACTCHECK.md`                                                                                     | What may be said and how strongly: a verdict per claim, proposed wordings, who still needs a chance to respond |
+| Photos, audio, video, data                                                                         | What will be shown. Look at each one yourself                                                                  |
+| `INTERVIEWS.md`, `FIELDWORK.md`, `DATA.md`, `SECOP.md`, `SPECIES.md`, `PETITIONS.md`, `CONTEXT.md` | Guides: conditions of use, restricted places, limits of a figure, pending replies. Never cited to readers      |
+| `PLAN.md`                                                                                          | The question and the audience. Its hypotheses aren't findings                                                  |
 
 The output is `POST.md`, in the folder root. It is a proposal: a file with that name doesn't mean that the story is approved or online, so its first lines say which. Don't edit any other file, and don't upload or send anything.
 
@@ -44,13 +44,13 @@ If the script can't run, make the same comparisons by hand.
 
 Read the draft and `FACTCHECK.md` whole. Then go through the claim ledger (section 4 of `FACTCHECK.md`):
 
-| Verdict | In the post |
-|---|---|
-| Supported | Can be used, at the same strength. Not stronger because it is a headline |
-| Weak | With the wording proposed in section 2 of `FACTCHECK.md`, or left out. Never in a headline as a fact |
-| Contradicted | Only with the corrected wording. If there is none, out |
-| Unsupported | Out |
-| Harms someone who hasn't been asked | It can stay in place with `[POR REPORTEAR: réplica de ...]`, and the story isn't ready |
+| Verdict                             | In the post                                                                                          |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Supported                           | Can be used, at the same strength. Not stronger because it is a headline                             |
+| Weak                                | With the wording proposed in section 2 of `FACTCHECK.md`, or left out. Never in a headline as a fact |
+| Contradicted                        | Only with the corrected wording. If there is none, out                                               |
+| Unsupported                         | Out                                                                                                  |
+| Harms someone who hasn't been asked | It can stay in place with `[POR REPORTEAR: réplica de ...]`, and the story isn't ready               |
 
 Limits travel with the fact. "At least", "according to", "in the months with data" aren't clutter to trim; without them the sentence is another claim. If cutting a limit is the only way to make a line work, cut the line.
 
@@ -90,9 +90,9 @@ The status is `not ready`, `ready` or `published` (`no está lista`, `lista`, `p
 **2. Headlines.** Three to five that take different routes (the finding, the figure, the place or person, the consequence), not one idea reworded. The recommended one goes first, with the reason in a line below the table.
 
 ```markdown
-| ID | Headline | Route | Claims |
-|---|---|---|---|
-| H1 | ... | finding | C03, C07 |
+| ID  | Headline | Route   | Claims   |
+| --- | -------- | ------- | -------- |
+| H1  | ...      | finding | C03, C07 |
 ```
 
 A headline must survive being read alone, because most people will see nothing else. So it names only what a supported claim establishes, has no cause that the story doesn't prove, and doesn't insinuate what it can't say. A question isn't a way around that. If the finding is that there is no information, say that.
@@ -128,11 +128,11 @@ For a piece not made yet, `to build` (`por construir`) instead of the path. Belo
 **7. Claims behind the post.** Every claim of the ledger, one row each, so that nothing gets lost and the next run knows what to touch:
 
 ```markdown
-| Claim | Verdict | Where | How it is told |
-|---|---|---|---|
-| C03 | Supported | H1, dek, “Once limpiezas” ¶2 | as drafted |
-| C14 | Contradicted | “El contrato” ¶1 | corrected wording |
-| C19 | Unsupported | — | left out: no document |
+| Claim | Verdict      | Where                        | How it is told        |
+| ----- | ------------ | ---------------------------- | --------------------- |
+| C03   | Supported    | H1, dek, “Once limpiezas” ¶2 | as drafted            |
+| C14   | Contradicted | “El contrato” ¶1             | corrected wording     |
+| C19   | Unsupported  | —                            | left out: no document |
 ```
 
 *How it is told* starts with `as drafted`, `corrected wording`, `pending` or `left out` (`como en el borrador`, `redacción corregida`, `pendiente`, `fuera`). Facts in captions and visuals count too.
@@ -173,16 +173,16 @@ Running the skill again means one thing: bring in what changed. `status` compare
 
 **1. Decide how each change enters**
 
-| What changed | What to do |
-|---|---|
-| Draft changed and checked again | Bring the change into the post, following the new verdicts |
-| A verdict changed | Rewrite, restore or remove every place that section 7 lists for that claim |
-| Draft changed but not checked | Update the post, with `[POR CONFIRMAR: ... sin verificar]` on each new fact. Not ready |
+| What changed                                                                                                           | What to do                                                                                                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Draft changed and checked again                                                                                        | Bring the change into the post, following the new verdicts                                                                                                                                                                                              |
+| A verdict changed                                                                                                      | Rewrite, restore or remove every place that section 7 lists for that claim                                                                                                                                                                              |
+| Draft changed but not checked                                                                                          | Update the post, with `[POR CONFIRMAR: ... sin verificar]` on each new fact. Not ready                                                                                                                                                                  |
 | New data that the draft doesn't have yet (a file, `DATA.md`, `SECOP.md`, `PETITIONS.md`...) and that bears on the post | Open the original. If it corrects something the post says, correct it now, marked `[POR CONFIRMAR: <new value>, <source in plain words>, falta verificar]`. If it adds something readers need, write it where it belongs, with the same mark. Not ready |
-| A source's conditions, a consent or a restricted place | Apply it at once, everywhere, even if nobody updated the draft. A stricter condition needs no verification; a looser one waits for the user |
-| A reply arrived | Put it beside the claim it answers, marked until it is checked, and close or change its `G#` |
-| New, changed or removed media | Look at it. Add, replace or take it out, with its caption, alt text and credit |
-| It changes nothing that readers would see | Leave the post alone, and say so in the log |
+| A source's conditions, a consent or a restricted place                                                                 | Apply it at once, everywhere, even if nobody updated the draft. A stricter condition needs no verification; a looser one waits for the user                                                                                                             |
+| A reply arrived                                                                                                        | Put it beside the claim it answers, marked until it is checked, and close or change its `G#`                                                                                                                                                            |
+| New, changed or removed media                                                                                          | Look at it. Add, replace or take it out, with its caption, alt text and credit                                                                                                                                                                          |
+| It changes nothing that readers would see                                                                              | Leave the post alone, and say so in the log                                                                                                                                                                                                             |
 
 The last case is common and is a good answer. Don't add a fact because it is new.
 
@@ -198,11 +198,11 @@ With marked items, tell the user the shortest way to clear them: `investigation-
 
 ```markdown
 ### <date>
-| New or changed | What it changes in the post |
-|---|---|
+| New or changed                     | What it changes in the post           |
+| ---------------------------------- | ------------------------------------- |
 | FACTCHECK.md: C06 weak → supported | Dek and “El contrato” ¶2 now state it |
-| `fotos/canal-04.jpg` (new) | M3 |
-| `anexos/acta-7.pdf` (new) | Nothing: about another canal |
+| `fotos/canal-04.jpg` (new)         | M3                                    |
+| `anexos/acta-7.pdf` (new)          | Nothing: about another canal          |
 ```
 
 Every item that `status` listed goes there. Then run steps 5 and 6, and tell the user what arrived, what changed for readers, and above all **whether the answer to "can it go out?" changed**.

@@ -2,7 +2,7 @@
 """Checks for investigation-draft.
 
 status <folder>  before writing: is CONTEXT.md up to date, which media does it not cover, and what is new since the last draft?
-check  <folder>  after writing: does investigation-draft.md match CONTEXT.md and the sources?
+check  <folder>  after writing: does DRAFT.md match CONTEXT.md and the sources?
 stamp  <folder>  last step: record in the draft which files it was built from, so the next run knows what is new
 
 Only stamp writes, and only the hidden block at the end of the draft. Standard library; uses pdftotext for PDFs if it is installed.
@@ -17,7 +17,7 @@ import interview_files as interviews
 import petition_files as petitions
 import post_files as posts
 
-PLAN, CONTEXT, DRAFT = "investigation-plan.md", "CONTEXT.md", "investigation-draft.md"
+PLAN, CONTEXT, DRAFT = "PLAN.md", "CONTEXT.md", "DRAFT.md"
 FACTCHECK = {"factcheck.md", "investigation-factcheck.md"}      # current and old name
 # same folders that investigation-context skips; every other one is walked, at any depth, hidden ones included
 SKIP_DIRS = {"node_modules", "__pycache__", "__MACOSX", ".git", ".svn", ".claude", ".obsidian", ".ipynb_checkpoints"}
@@ -248,7 +248,7 @@ def status(folder):
         print(f"SOURCES IN CONTEXT.md: {len(idx)}" + ("" if idx else "  (no source index found: was it written by hand?)"))
     print("\n".join(petitions.summary(folder)) or "PETITIONS.md: none")
     print("\n".join(interviews.summary(folder)) or "INTERVIEWS.md: none")
-    print("\n".join(guides.summary(folder)) or "FIELDWORK.md, SECOP.md, DATA.md: none")
+    print("\n".join(guides.summary(folder)) or "FIELDWORK.md, SECOP.md, DATA.md, SPECIES.md: none")
     inv = inventory(folder)
     print(f"FILES IN THE FOLDER AND ALL SUBFOLDERS: {sum(inv.values())} in {len(inv)} folders")
     for d, n in inv.items():
@@ -387,7 +387,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", choices=["status", "check", "stamp"])
     ap.add_argument("folder")
-    ap.add_argument("--draft", help="draft path, if it isn't <folder>/investigation-draft.md")
+    ap.add_argument("--draft", help="draft path, if it isn't <folder>/DRAFT.md")
     a = ap.parse_args()
     root = Path(a.folder).resolve()
     if not root.is_dir():

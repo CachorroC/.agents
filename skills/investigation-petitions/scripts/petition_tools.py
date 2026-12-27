@@ -25,7 +25,7 @@ import petition_files
 
 HERE = Path(__file__).resolve().parent
 REPORT = petition_files.TRACKER
-OWN = {"investigation-plan.md", "context.md", "investigation-draft.md", "factcheck.md", "investigation-factcheck.md", "secop.md", "interviews.md", "fieldwork.md"} | petition_files.TRACKERS   # never evidence
+OWN = {"PLAN.md", "context.md", "DRAFT.md", "factcheck.md", "investigation-factcheck.md", "secop.md", "interviews.md", "fieldwork.md", "species.md"} | petition_files.TRACKERS   # never evidence
 RECORD = re.compile(r"\n*<!-- investigation-petitions record\b.*?-->\s*", re.S)
 TERMS = {"documents": 10, "documentos": 10, "general": 15, "consultation": 30, "consulta": 30}
 STATUS = {"not filed": "unfiled", "sin radicar": "unfiled", "in term": "term", "en término": "term",
@@ -307,11 +307,13 @@ def prepare(a):
         nos = [x for x in dict.fromkeys(FILING.findall(t)) if sum(c.isdigit() for c in x) >= 6]
         for x in nos:
             groups[solid(x)].append((x, s["path"]))
-        if not signs and not nos and s["status"] == "ok":
+        look = [x for x in s.get("notes", []) if "LOOK AT THEM" in x]
+        if not signs and not nos and not look and s["status"] == "ok":
             quiet.append(s["path"])
             continue
         print(f"- {'* ' if s['path'] in fresh else ''}{s['path']}  -> text/{s['id']}.txt" + (f" [{s['status']}]" if s["status"] != "ok" else "")
-              + (f"\n    signs: {', '.join(signs)}" if signs else "") + (f"\n    filing numbers: {', '.join(nos[:8])}" if nos else ""))
+              + (f"\n    signs: {', '.join(signs)}" if signs else "") + (f"\n    filing numbers: {', '.join(nos[:8])}" if nos else "")
+              + (f"\n    {'; '.join(look)}" if look else ""))
     if quiet:
         print("- no sign of a petition (they may still be annexes): " + "; ".join(quiet))
     pairs = {k: v for k, v in groups.items() if len({p for _, p in v}) > 1}
@@ -365,9 +367,10 @@ def docx(a):
         if not path:                # another petition to the same entity that already asks for this; the ones being followed up don't count
             for s in src:
                 t = " ".join(text_of(work, s).split())
-                if s["path"] in followed or re.search(SIGNS["reply"], t, re.I) or not re.search(SIGNS["petition"] + r"|recurso de insistencia|requerimiento", t, re.I):
+                if s["path"] in followed or not re.search(SIGNS["petition"] + r"|recurso de insistencia|requerimiento", t, re.I):
                     continue
                 share = word_file.overlap(d["body"], t)
+                # a reply that transcribes it counts too: the petition was filed, and answered
                 if share >= 0.6 and word_file.same_entity(d, text_of(work, s)):
                     path, why = s["path"], f"this petition already exists ({share:.0%} of the text is in it)"
                     break
@@ -386,8 +389,10 @@ def docx(a):
             else:
                 marks = word_file.build(d, target, a.today)
                 made += 1
-                if other:
-                    print(f"SAME INSTITUTION: {other} asks for something else, judging by its wording. Read both; if they are the same petition, delete the new one")
+                near = [f"{q[0]} ({q[6]}) {q[8]}" for q in ps.values() if q[0] not in d["refs"] and "`" in q[8]
+                        and norm(q[1]) in (norm(d["short"]), norm(d["entity"]))] + ([other] if other else [])
+                if near:
+                    print(f"SAME INSTITUTION as {d['id']}: {'; '.join(near)}. Judging by the wording, they ask for something else. Read them; if one is the same petition, delete the new one")
                 print(f"MADE {d['id']}: {path}" + (f". Highlighted, to be filled in before filing: {', '.join(dict.fromkeys(marks))}" if marks else ""))
         if why:
             print(f"SKIPPED {d['id']}: {why}: {path}")
@@ -561,6 +566,9 @@ def check(a):
         if x and int(x[1]) != n:
             fail.append(f"the header says {x[0]}, but the tables have {n} {what}")
     for x in dict.fromkeys(x for n in (2, 3) for x in re.findall(r"`([^`\n]+\.\w{2,5})`", section(doc, n))):
+        plan = x.lower() == "PLAN.md" and f"`{x}`" not in section(doc, 3) and all(word(q[6], STATUS) == "unfiled" for q in ps if len(q) == 9 and f"`{x}`" in q[8])
+        if plan or x.lower().endswith(".zip") and (folder / x).is_file():      # a proposal of the plan, or the ZIP itself and not a file in it
+            continue
         if x not in every and not re.search(r"(?i)not received|no recibido|falta|missing|removed|retirad", next((l for l in doc.splitlines() if f"`{x}`" in l), "")):
             fail.append(f"cited file that isn't in the folder: {x}")
     old = compare({s["path"]: s["sha"] for s in src} | pics, before(folder, rec) | recorded(rec, "media")) if rec else None

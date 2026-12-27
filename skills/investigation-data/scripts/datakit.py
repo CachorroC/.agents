@@ -25,6 +25,14 @@ class Stop(SystemExit):
     pass
 
 
+def excel():
+    try:
+        import openpyxl
+    except ImportError:
+        raise Stop(f"this Python ({sys.executable}) can't read .xlsx files: install openpyxl (pip install openpyxl) or use another python3 that has it")
+    return openpyxl
+
+
 def fold(s):
     """'  Rafael Uribe  URIBE ' -> 'rafael uribe uribe': to compare names, not to publish them"""
     s = "".join(c for c in unicodedata.normalize("NFKD", str(s).lower()) if not unicodedata.combining(c))
@@ -124,8 +132,7 @@ def sheets(path):
     """Names of the sheets or tables; [None] for a file with only one"""
     ext = path.lower().rsplit(".", 1)[-1]
     if ext in ("xlsx", "xlsm"):
-        import openpyxl
-        return openpyxl.load_workbook(io.BytesIO(raw(path)), read_only=True).sheetnames
+        return excel().load_workbook(io.BytesIO(raw(path)), read_only=True).sheetnames
     if ext in ("sqlite", "sqlite3", "db", "gpkg"):
         con = sqlite3.connect(f"{(ROOT / path).resolve().as_uri()}?mode=ro", uri=True)
         return [t for t, in con.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%' and name not like 'gpkg_%' and name not like 'rtree_%'")]
@@ -142,8 +149,7 @@ def grid(path, sheet=None, delimiter=None, encoding=None):
             yield at + 1, row
             at = r.line_num
     elif ext in ("xlsx", "xlsm"):
-        import openpyxl
-        wb = openpyxl.load_workbook(io.BytesIO(raw(path)), read_only=True, data_only=True)
+        wb = excel().load_workbook(io.BytesIO(raw(path)), read_only=True, data_only=True)
         if sheet is None and len(wb.sheetnames) > 1:
             raise Stop(f"{path} has several sheets, say which: {wb.sheetnames}")
         ws = wb[sheet or wb.sheetnames[0]]
@@ -527,6 +533,9 @@ class Dataset:
         if seal.exists():
             with open(seal, encoding="utf-8-sig", newline="") as f:
                 marks = {r["table"]: r["sha"] for r in csv.DictReader(f)}
+        if target.exists() and self.name not in marks and not os.environ.get("DATAKIT_OVERWRITE"):
+            raise Stop(f"{self.name}: data/clean/{self.name}.csv exists, but data/log/written.csv doesn't say that a recipe wrote it (was data/log/ deleted?). Nothing was written. "
+                       "If nobody edited the table, run again with DATAKIT_OVERWRITE=1 before the command (or data_tools.py run --overwrite)")
         if target.exists() and marks.get(self.name) != sha(target.read_bytes()) and not os.environ.get("DATAKIT_OVERWRITE"):
             raise Stop(f"{self.name}: data/clean/{self.name}.csv was edited by hand, and this would erase the edit. Nothing was written. "
                        "Turn the edit into a step of the recipe and then run it with --overwrite (or DATAKIT_OVERWRITE=1)")

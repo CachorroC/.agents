@@ -31,7 +31,7 @@ It walks every subfolder, ZIP file and email attachment, extracts the text to `<
 - **No text** (scans, common in signed contracts and *actas*): rerun with `--ocr`, and confirm figures, names and dates against the page image.
 - **Photos and screenshots**: look at the ones that may show a contract page, a site sign (*valla*) or the planting.
 
-Read `investigation-plan.md` and `CONTEXT.md` if they exist. The plan says which contracts matter and what to prove; neither is evidence. `POST.md`, if it exists, is made from the draft by `investigation-publish`: the script skips it, and nothing in it is evidence. `INTERVIEWS.md`, `FIELDWORK.md` and `DATA.md` aren't either: if they point to something about a contract, go to the transcript, the note or the raw table and cite that. `prepare` prints what `DATA.md` has, because a table of payments, quantities or deliveries can complete sections 5 and 7. Its section 3 says what each column means, and its section 6 has the figures already calculated. Read `references/secop-data.md` before using any SECOP figure, and `references/reading-contracts.md` before steps 3 and 4.
+Read `PLAN.md` and `CONTEXT.md` if they exist. The plan says which contracts matter and what to prove; neither is evidence. `POST.md`, if it exists, is made from the draft by `investigation-publish`: the script skips it, and nothing in it is evidence. `INTERVIEWS.md`, `FIELDWORK.md` and `DATA.md` aren't either: if they point to something about a contract, go to the transcript, the note or the raw table and cite that. `prepare` prints what `DATA.md` has, because a table of payments, quantities or deliveries can complete sections 5 and 7. Its section 3 says what each column means, and its section 6 has the figures already calculated. Read `references/secop-data.md` before using any SECOP figure, and `references/reading-contracts.md` before steps 3 and 4.
 
 If the script can't run, do the same by hand.
 
@@ -82,13 +82,13 @@ This is often where the story is. For each plant, item or service, follow it thr
 
 The verdict compares the stages:
 
-| Verdict | In Spanish | When |
-|---|---|---|
-| **matches** | coincide | What was delivered is what was agreed, with a document for each |
-| **changed** | cambió | Two stages differ. Say which ones and who approved it |
-| **not delivered** | no entregado | A document states that it is missing or was rejected |
-| **no proof of delivery** | sin prueba de entrega | Agreed, but nothing in the folder shows the delivery |
-| **incomplete** | incompleto | There aren't enough stages to compare |
+| Verdict                  | In Spanish            | When                                                            |
+| ------------------------ | --------------------- | --------------------------------------------------------------- |
+| **matches**              | coincide              | What was delivered is what was agreed, with a document for each |
+| **changed**              | cambió                | Two stages differ. Say which ones and who approved it           |
+| **not delivered**        | no entregado          | A document states that it is missing or was rejected            |
+| **no proof of delivery** | sin prueba de entrega | Agreed, but nothing in the folder shows the delivery            |
+| **incomplete**           | incompleto            | There aren't enough stages to compare                           |
 
 A change with approval is still *changed*, and the approval goes in the row. A missing report isn't a missing delivery.
 
@@ -119,9 +119,9 @@ Write in the language the user works in, with quotes in Spanish. Translate the h
 **2. Contracts.**
 
 ```markdown
-| ID | Role | Entity | Contract | Process | Contractor | Signed | Initial value | Current value | Status | Source |
-|---|---|---|---|---|---|---|---|---|---|---|
-| K01 | works | IDU | IDU-1791-2021 (CO1.PCCNTR.3104505) | PR01 | F01 | 2021-12-13 | $35.527.195.214 | $45.173.559.963 | modified | `secop/CO1.PCCNTR.3104505.2026-12-26.json`; `contratos/minuta.pdf` p. 1 |
+| ID  | Role  | Entity | Contract                           | Process | Contractor | Signed     | Initial value   | Current value   | Status   | Source                                                                  |
+| --- | ----- | ------ | ---------------------------------- | ------- | ---------- | ---------- | --------------- | --------------- | -------- | ----------------------------------------------------------------------- |
+| K01 | works | IDU    | IDU-1791-2021 (CO1.PCCNTR.3104505) | PR01    | F01        | 2021-12-13 | $35.527.195.214 | $45.173.559.963 | modified | `secop/CO1.PCCNTR.3104505.2026-12-26.json`; `contratos/minuta.pdf` p. 1 |
 ```
 
 *Role*: works, supply, planting, maintenance, *interventoría*, consultancy, agreement. *Current value* is after the last change in force.
@@ -129,8 +129,8 @@ Write in the language the user works in, with quotes in Spanish. Translate the h
 **3. Processes and bidders.** One `### PR01 · <reference>` per process: a few lines with modality, base price, dates and documents, each with its source, and then:
 
 ```markdown
-| ID | Bidder | Members | Offer | Result | Source |
-|---|---|---|---|---|---|
+| ID      | Bidder      | Members          | Offer          | Result             | Source                |
+| ------- | ----------- | ---------------- | -------------- | ------------------ | --------------------- |
 | PR01.B1 | Consorcio X | A (60%), B (40%) | $1.200.000.000 | awarded, 98 points | `evaluacion.pdf` p. 4 |
 ```
 
@@ -139,16 +139,16 @@ For a direct award, say so with its legal justification and leave out the table.
 **4. Contractors.** One row per firm or consortium.
 
 ```markdown
-| ID | Contractor | NIT | Members and share | Appears also in | Source |
-|---|---|---|---|---|---|
+| ID  | Contractor | NIT | Members and share | Appears also in | Source |
+| --- | ---------- | --- | ----------------- | --------------- | ------ |
 ```
 
 **5. Additions and changes.** In order of date within each contract. Changes that never took effect go in too, with their state.
 
 ```markdown
-| ID | Date | Type | Value added | Value after | Days added | Reason given | State | Source |
-|---|---|---|---|---|---|---|---|---|
-| K01.M1 | 2023-11-02 | addition and extension | $849.364.749 [calc: difference of totals] | $36.376.559.963 | 45 | “Prórroga No. 1 Adición No. 1” | in force | `secop/...json` |
+| ID     | Date       | Type                   | Value added                               | Value after     | Days added | Reason given                   | State    | Source          |
+| ------ | ---------- | ---------------------- | ----------------------------------------- | --------------- | ---------- | ------------------------------ | -------- | --------------- |
+| K01.M1 | 2023-11-02 | addition and extension | $849.364.749 [calc: difference of totals] | $36.376.559.963 | 45         | “Prórroga No. 1 Adición No. 1” | in force | `secop/...json` |
 ```
 
 A reduction is written `-$1.000.000`, and a change without money leaves *Value added* as `—`. *State*: `in force`, `cancelled`, `rejected`, `pending` (`vigente`, `cancelada`, `rechazada`, `en trámite`). If a contract has no changes, say it below the table with the source that shows it.
@@ -156,17 +156,17 @@ A reduction is written `-$1.000.000`, and a change without money leaves *Value a
 **6. Supervision.**
 
 ```markdown
-| ID | Contract | Role | Who | Period | Reports found | Source |
-|---|---|---|---|---|---|---|
-| V01 | K01 | supervisor | [FALTA: SECOP says "No definido"] | — | none | `secop/...json` |
+| ID  | Contract | Role       | Who                               | Period | Reports found | Source          |
+| --- | -------- | ---------- | --------------------------------- | ------ | ------------- | --------------- |
+| V01 | K01      | supervisor | [FALTA: SECOP says "No definido"] | —      | none          | `secop/...json` |
 ```
 
 **7. Specifications.**
 
 ```markdown
-| ID | Item | Studies | Terms | Offer | Contract | Changes | Delivered | Verdict | Source |
-|---|---|---|---|---|---|---|---|---|---|
-| K01.E1 | *Lavandula* sp. | — | 1.200 units, 30 cm | — | 1.200 | 400 replaced by ... (acta 3) | 1.150 | changed | `anexo.pdf` p. 12; `acta3.pdf` p. 2 |
+| ID     | Item            | Studies | Terms              | Offer | Contract | Changes                      | Delivered | Verdict | Source                              |
+| ------ | --------------- | ------- | ------------------ | ----- | -------- | ---------------------------- | --------- | ------- | ----------------------------------- |
+| K01.E1 | *Lavandula* sp. | —       | 1.200 units, 30 cm | —     | 1.200    | 400 replaced by ... (acta 3) | 1.150     | changed | `anexo.pdf` p. 12; `acta3.pdf` p. 2 |
 ```
 
 `—` means that the stage says nothing or its document isn't in the folder; section 8 says which. For a long list, one row per item that matters and one for the rest, with the total and where the full list is.
@@ -204,16 +204,16 @@ Running the skill again always means bringing SECOP.md up to date, never writing
 
 **2. Bring it in.**
 
-| What arrived | What to do |
-|---|---|
-| A contract document | Read it whole. Fill in the `[FALTA]` and `—` it settles, and check it against what SECOP says |
-| An *otrosí*, or a new modification in SECOP | Add its row to section 5, change the current value, run `limit` again if it applies, and see whether it touches the specifications |
-| An *acta*, a report or photos | Compare them with section 7: deliveries and approved substitutions change verdicts |
-| A new contract or process | New IDs, all its sections |
-| A changed SECOP copy | Update the rows. A value that SECOP changed or removed without a document to explain it goes in section 8, with both copies |
-| A petition reply | It may name the supervisor or attach documents. What it says is the entity's claim |
+| What arrived                                  | What to do                                                                                                                                             |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A contract document                           | Read it whole. Fill in the `[FALTA]` and `—` it settles, and check it against what SECOP says                                                          |
+| An *otrosí*, or a new modification in SECOP   | Add its row to section 5, change the current value, run `limit` again if it applies, and see whether it touches the specifications                     |
+| An *acta*, a report or photos                 | Compare them with section 7: deliveries and approved substitutions change verdicts                                                                     |
+| A new contract or process                     | New IDs, all its sections                                                                                                                              |
+| A changed SECOP copy                          | Update the rows. A value that SECOP changed or removed without a document to explain it goes in section 8, with both copies                            |
+| A petition reply                              | It may name the supervisor or attach documents. What it says is the entity's claim                                                                     |
 | A table of payments, quantities or deliveries | Compare it with the contract. If it has to be cleaned or added up, that is for `investigation-data`; take the figure from there and cite the raw table |
-| A removed file | Look for other support. Without it, mark the fact `[POR CONFIRMAR]` |
+| A removed file                                | Look for other support. Without it, mark the fact `[POR CONFIRMAR]`                                                                                    |
 
 Then:
 
@@ -226,10 +226,10 @@ Then:
 
 ```markdown
 ### 2026-12-26
-| New, changed or removed | What it changes |
-|---|---|
-| `contratos/otrosi-3.pdf` (new) | K01.M3 new: +$500.000.000. K01: $45.173.559.963 → $45.673.559.963 |
-| `secop/CO1.PCCNTR.3104505.2026-12-26.json` (new) | V01: supervisor "No definido" → named |
+| New, changed or removed                          | What it changes                                                   |
+| ------------------------------------------------ | ----------------------------------------------------------------- |
+| `contratos/otrosi-3.pdf` (new)                   | K01.M3 new: +$500.000.000. K01: $45.173.559.963 → $45.673.559.963 |
+| `secop/CO1.PCCNTR.3104505.2026-12-26.json` (new) | V01: supervisor "No definido" → named                             |
 ```
 
 Run `check` and `stamp` again. Tell the user what arrived, what changed in the trail, and whether it affects what the story says.

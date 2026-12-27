@@ -60,6 +60,7 @@ Each of these produces a wrong figure that looks right.
 - **Proponents are listed by phase.** The observations phase shows zero; look at the phase in which offers were presented. That someone is on the list doesn't mean that the offer was valid.
 - **The offers tables start in 2023.** For earlier tenders, the values are in the evaluation report.
 - **The tables are updated on their own schedule**, so two of them can disagree for days. The document signed on the platform prevails.
+- **Some contracts are only in the processes table.** On 2026-12-27 the contracts table had none of the EAAB signed after June 2023. `search` looks in both; `fetch --process` brings what there is.
 - **An empty table isn't proof** that there were no suspensions, fines or invoices. Write "none registered in SECOP on <date>".
 
 ## 4. Reading in a browser

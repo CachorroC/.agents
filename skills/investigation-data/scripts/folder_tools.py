@@ -37,7 +37,7 @@ MAX_DISTINCT = 50000    # stop counting distinct values here
 NULLS = {"","na","n/a","n.a.","nan","null","none","nd","n.d.","nd.","s/d","sd","s.d.","sin dato","sin datos",
          "sin información","sin informacion","no aplica","no reporta","-","--","—","."}
 INDEX_ROW = re.compile(r"^\|\s*(S\d+)\s*\|\s*`?(.+?)`?\s*\|\s*([^|]*?)\s*\|\s*`?([0-9a-f]{8})`?\s*\|[ \t]*(.*?)[ \t]*\|?[ \t]*$", re.M)
-PLAN = "investigation-plan.md"
+PLAN = "PLAN.md"
 
 
 def sha(p):
@@ -188,6 +188,23 @@ def ocr_page(p, n, lang):
         return run(["tesseract", str(img), "-", "-l", lang]).stdout.decode("utf-8", "replace") if img else ""
 
 
+def picture_pages(p):
+    """Pages with a large picture that isn't the letterhead: a table pasted as an image has no text to extract"""
+    if not shutil.which("pdfimages"):
+        return []
+    seen, big = {}, set()
+    for x in run(["pdfimages", "-list", str(p)]).stdout.decode(errors="replace").splitlines()[2:]:
+        c = x.split()
+        try:
+            page, w, h, obj, dx, dy = int(c[0]), int(c[3]), int(c[4]), c[10], float(c[12]), float(c[13])
+        except (ValueError, IndexError):
+            continue
+        seen.setdefault(obj, set()).add(page)
+        if c[2] == "image" and dx and dy and w / dx >= 3.5 and h / dy >= 1.2:      # inches on the page
+            big.add((page, obj))
+    return sorted({page for page, obj in big if len(seen[obj]) < 3})
+
+
 def read_pdf(p, ocr, lang):
     pages, notes = pdf_pages(p), []
     thin = [i for i, t in enumerate(pages, 1) if len(re.sub(r"\s", "", t)) < 40]
@@ -208,6 +225,9 @@ def read_pdf(p, ocr, lang):
     left = [i for i in thin if i not in done]
     if left:
         notes.append(f"pages with almost no text: {ranges(left)}")
+    pics = [i for i in picture_pages(p) if i not in thin]
+    if pics:
+        notes.append(f"large pictures beside the text, LOOK AT THEM, a table may be one: p. {ranges(pics)}")
     status = "needs-visual-read" if left and len(left) * 2 >= len(pages) else "ok"
     return "\n".join(f"[p. {i}]\n{t.rstrip()}" for i, t in enumerate(pages, 1)), status, notes, len(pages)
 
@@ -335,7 +355,7 @@ def profile(title, rows):
     width = max((sum(1 for v in r if cell(v)) for r in buf), default=0)
     for i, r in enumerate(buf):
         filled = [v for v in r if cell(v)]
-        if len(filled) >= max(1, width * 0.7) and sum(isinstance(v, str) and not RE_DOT.match(v.strip()) for v in filled) >= len(filled) * 0.6:
+        if len(filled) >= max(1, width * 0.7) and sum(isinstance(v, str) and (not RE_DOT.match(v.strip()) or bool(re.fullmatch(r"(?:19|20)\d\d", v.strip()))) for v in filled) >= len(filled) * 0.6:
             head, pre, buf = r, buf[:i], buf[i + 1:]
             break
     out = [f"## {title}"]
@@ -379,7 +399,7 @@ def profile(title, rows):
     show = keep if n <= FULL_ROWS else keep[:5]
     out += ["", "All rows:" if n <= FULL_ROWS else "First 5 rows:",
             "| " + " | ".join(names) + " |", "|" + "---|" * len(names)]
-    out += ["| " + " | ".join(cell(v)[:200] for v in r) + " |" for r in show]
+    out += ["| " + " | ".join(cell(v)[:200] + (" [CUT: see the file]" if len(cell(v)) > 200 else "") for v in r) + " |" for r in show]
     return "\n".join(out), n
 
 
@@ -392,6 +412,27 @@ def table_csv(p, ext):
     return f"Delimiter {best!r}, encoding {enc}\n\n{s}", n
 
 
+def fills(p):
+    """{sheet: line} with the cells that have a background colour, which often carries meaning (below the limit, corrected...)"""
+    import openpyxl
+    if Path(p).stat().st_size > 5_000_000:
+        return {}
+    out = {}
+    for ws in openpyxl.load_workbook(p).worksheets:
+        by = {}
+        for row in ws.iter_rows():
+            for c in row:
+                if c.value is not None and c.fill and c.fill.fill_type == "solid":
+                    k = c.fill.fgColor
+                    k = k.rgb if k.type == "rgb" else f"{k.type} {k.value}"
+                    if k not in ("FFFFFFFF", "00FFFFFF"):
+                        by.setdefault(k, []).append(c.coordinate)
+        if by:
+            out[ws.title] = "Cell colours (look for a legend; they may change what a value means): " + "; ".join(
+                f"{k}: {len(v)} cells, {', '.join(v[:12])}{'...' if len(v) > 12 else ''}" for k, v in by.items())
+    return out
+
+
 def table_xlsx(p):
     try:
         import openpyxl
@@ -399,12 +440,16 @@ def table_xlsx(p):
         raise RuntimeError("openpyxl is not installed (pip install openpyxl)")
     wb = openpyxl.load_workbook(p, read_only=True, data_only=True)
     out, total = [], 0
+    try:
+        colour = fills(p)
+    except Exception:
+        colour = {}
     for ws in wb.worksheets:
         if hasattr(ws, "reset_dimensions"):
             ws.reset_dimensions()
         s, n = profile(f"Sheet: {ws.title}" + ("" if ws.sheet_state == "visible" else " (HIDDEN SHEET)"),
                        ws.iter_rows(values_only=True))
-        out.append(s)
+        out.append(s + (f"\n{colour[ws.title]}" if ws.title in colour else ""))
         total += n
     return "\n\n".join(out), total
 
@@ -624,14 +669,14 @@ def kind_of(f):
 
 def dedupe(docs, old=()):
     """Group byte-identical files -> [(rel, ext, path, sha, [other paths])], keeping the least nested one.
-    A loose file wins over one inside a ZIP or email. Ties: the path already in the index, then alphabetical."""
+    A file outside an anexos/ folder wins over the copy annexed to a petition, and a loose file over one inside a ZIP or email. Ties: the path already in the index, then alphabetical."""
     known, groups = {v["path"] for v in old.values()} if old else set(), {}
     for rel, ext, p in docs:
         h = sha(p)
         groups.setdefault((h, rel if not p.stat().st_size else ""), []).append((rel, ext, p, h))   # empty files aren't copies
     out = []
     for g in groups.values():
-        g.sort(key=lambda x: (Path(x[0]).name.lower() != PLAN, petitions.is_annex(x[0], HOMES), "!/" in x[0], x[0].count("/"), x[0] not in known, x[0]))
+        g.sort(key=lambda x: (Path(x[0]).name.lower() != PLAN, petitions.is_annex(x[0], HOMES), "/anexos/" in x[0].lower(), "!/" in x[0], x[0].count("/"), x[0] not in known, x[0]))
         out.append((*g[0], [x[0] for x in g[1:]]))
     return out
 
@@ -698,7 +743,7 @@ def scan(a):
         except Exception as e:
             text, it["status"], it["notes"] = "", "error", [" ".join(f"{type(e).__name__}: {e}".split())[:120]]
         it["words"], it["parts"] = len(text.split()), len(text) // 60000 + 1
-        it["texthash"] = hashlib.sha256(norm(text).encode()).hexdigest() if it["words"] >= 30 else ""
+        it["texthash"] = hashlib.sha256(norm(re.sub(r"(?m)^\[p\. \d+\]$", "", text)).encode()).hexdigest() if it["words"] >= 30 else ""
         (work / "text" / f"{sid}.txt").write_text(text, "utf-8")
         items.append(it)
     items.sort(key=lambda x: int(x["id"][1:]))
@@ -853,12 +898,12 @@ def check(a):
                     fail.append(f"line {n}: quote not found in {', '.join(ids)}: \"{part.strip()[:90]}\"")
         if "[calc" in line:
             continue
-        for x in re.findall(r"\d[\d.,]*\d", re.sub(r"\[[^\]]*\]", " ", line)):
+        for x in re.findall(r"\d[\d.,]*\d", re.sub(r"\[[^\]]*\]|\b(?:[Vv]er|[Ss]ee) \d+(?:\.\d+)?\b", " ", line)):
             d = re.sub(r"[.,]", "", x).lstrip("0")
             if len(d) >= 3 or re.search(r"[.,]\d", x):
                 if not any(d in body(s)[2] for s in ids):
                     review.append(f"line {n}: figure {x} not found in {', '.join(ids)} (mark computed values [calc: ...])")
-    silent = [k for k, i in src.items() if k not in cited and i["status"] == "ok" and i["path"] != man["plan"]]
+    silent = [k for k, i in src.items() if k not in cited and i["status"] == "ok" and i["path"] != man["plan"] and not i["path"].startswith("data/extracted/")]      # copies of tables: the original is what gets cited
     if silent:
         review.append("read but never cited: " + ", ".join(f"{k} {src[k]['path']}" for k in silent) + " (missed, or irrelevant and noted as such?)")
     bad = [f"{k} ({i['status']})" for k, i in src.items() if i["status"] in ("needs-visual-read", "error", "unsupported", "empty")]

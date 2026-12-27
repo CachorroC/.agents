@@ -264,7 +264,7 @@ def status(folder):
         rest += [f"{p.name} L{n}: {l.strip()[:200]}" for n, l in enumerate((read(p) or "").splitlines(), 1) if re.search(r"\[RESTRINGIDO\]|\[OFF THE RECORD\]", l)]
     print("\n".join("  - " + x for x in rest) or "  - none found by this script; read the guides anyway")
     print("\n".join(petitions.summary(folder)) or "PETITIONS.md: none")
-    print("\n".join(guides.summary(folder)) or "FIELDWORK.md, SECOP.md, DATA.md: none")
+    print("\n".join(guides.summary(folder)) or "FIELDWORK.md, SECOP.md, DATA.md, SPECIES.md: none")
     med = [x for x in sources(folder) if is_media(x)]
     print(f"MEDIA: {len(med)}. Open each one before describing it")
     if med and not importlib.util.find_spec("PIL"):

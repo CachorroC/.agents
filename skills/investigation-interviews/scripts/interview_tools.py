@@ -9,7 +9,7 @@
 stamp writes only the hidden block at the end of INTERVIEWS.md. Nothing else writes in the folder.
 folder_tools.py, beside this file, is the reader of investigation-context.
 """
-import argparse, bisect, datetime as dt, hashlib, json, re, signal, subprocess, sys, unicodedata
+import zipfile, argparse, bisect, datetime as dt, hashlib, json, re, signal, subprocess, sys, unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -20,8 +20,8 @@ import guide_files
 from folder_tools import kind_of
 
 REPORT = "INTERVIEWS.md"
-CHAIN = {"investigation-plan.md", "context.md", "investigation-draft.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md",
-         "secop.md", "fieldwork.md"}                    # they say what is missing; never what somebody said
+CHAIN = {"PLAN.md", "context.md", "DRAFT.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md",
+         "secop.md", "fieldwork.md", "species.md"}                    # they say what is missing; never what somebody said
 RECORD = re.compile(r"\n*<!-- investigation-interviews record\b.*?-->\s*", re.S)
 RECORD_ANY = re.compile(r"<!-- investigation-\w+ record\b.*?-->", re.S)
 SOUND = ("mp3", "wav", "m4a", "aac", "ogg", "opus", "flac", "wma", "aiff", "mp4", "mov", "avi", "mkv", "webm", "m4v", "mts", "3gp")
@@ -195,12 +195,16 @@ class Said:
         return next((x["t"] for x in self.ts[i + 1:] if x["t"] is not None and x["t"] != t), None)
 
 
+FIELD = re.compile(r"(?:fuente|codigo|elabor|revis|aprob|proyect|respuesta|asunto|referencia|ref|nota|tabla|figura|foto|fecha|direccion|telefono|correo|radicado|expediente|anexo|objeto|version|pagina|articulo|paragrafo|"
+                   r"source|code|date|subject|note|table|figure|page|address)\w*\b")      # what comes before a colon in a form or a letter, and isn't a voice
+
+
 def looks(s, ts, text):
     """Is this file a transcript? 'yes', 'maybe' or None"""
-    who = Counter(x["who"] for i, x in enumerate(ts) if x["who"] and (not i or ts[i - 1]["par"] != x["par"]))
+    who = Counter(x["who"] for i, x in enumerate(ts) if x["who"] and not FIELD.match(norm(x["who"])) and (not i or ts[i - 1]["par"] != x["par"]))
     if NOTSO.search(Path(s["path"]).name) or s["ext"] in ("csv", "tsv", "xlsx", "xls", "geojson", "gpx", "kml", "json", "py", "r", "ipynb"):
         return None
-    if s["ext"] in ("srt", "vtt") or len(who) > 1 and sum(who.values()) >= 4 and (INTERVIEW.search(s["path"] + " " + text[:600]) or any(x["t"] is not None for x in ts)):
+    if s["ext"] in ("srt", "vtt") or len(who) > 1 and sum(who.values()) >= 4 and (INTERVIEW.search(s["path"] + " " + text[:600]) or len({x["t"] for x in ts if x["t"] is not None}) >= 3):
         return "yes"
     return "maybe" if INTERVIEW.search(s["path"]) or len(who) > 1 and sum(who.values()) >= 4 else None
 
@@ -432,7 +436,7 @@ def prepare(a):
     (work / "turns").mkdir(exist_ok=True)
     cited = {f: r[0] for r in held(doc or "") for f in re.findall(r"`([^`]+)`", r[7] if len(r) > 7 else "")}
     print("\nTRANSCRIPTS. Read each one whole in turns/, where every paragraph carries its number, time and speaker")
-    n, others, spoken = 0, [], []
+    n, others, spoken, doubt = 0, [], [], []
     for s in src:
         text = text_of(work, s)
         ts = turns(text, s["ext"])
@@ -440,6 +444,10 @@ def prepare(a):
         star = "* " if fresh is not None and s["path"] in fresh else ""
         if not kind:
             others.append(star + s["path"] + (f" -> text/{s['id']}.txt" if star else "") + (f" [{s['status']}]" if s["status"] != "ok" else ""))
+            continue
+        if kind == "maybe":
+            doubt.append(f"{star}{s['path']} -> turns/{s['id']}.txt ({len(text.split())} words)")
+            (work / "turns" / f"{s['id']}.txt").write_text(shown(ts), "utf-8")
             continue
         n += 1
         spoken.append(s["path"])
@@ -449,7 +457,7 @@ def prepare(a):
         for x in ts:
             who[x["who"] or "(no label)"] += len(x["text"].split())
         print(f"- {star}{s['path']} -> turns/{s['id']}.txt · {sum(who.values())} words" + (f" · {hms(min(clock))} to {hms(max(clock))}" if clock else " · NO TIMES: cite the paragraph, ¶n, and ask for the recording or a transcript with times")
-              + (f" · {cited[s['path']]}" if s["path"] in cited else " · NOT CODED YET") + ("" if kind == "yes" else " · may not be a transcript: check") + (f" · [{s['status']}]" if s["status"] != "ok" else ""))
+              + (f" · {cited[s['path']]}" if s["path"] in cited else " · NOT CODED YET") + (f" · [{s['status']}]" if s["status"] != "ok" else ""))
         print("    voices: " + "; ".join(f"{k} ({v} words)" for k, v in who.most_common(10)))
         back = [hms(y) for x, y in zip(clock, clock[1:]) if y < x - 5]
         if back:
@@ -459,6 +467,9 @@ def prepare(a):
                 print(f"    CONDITIONS? ¶{x['par']}" + (f" {hms(x['t'])}" if x["t"] is not None else "") + f": {x['text'][:160]}")
     if not n:
         print("- none")
+    if doubt:
+        print("\nPROBABLY NOT TRANSCRIPTS: they have lines with a label and a colon, like many letters and forms. Look at the beginning of each one, and read whole only those where somebody speaks")
+        print("\n".join(f"- {x}" for x in doubt))
     stems = [norm(Path(x).stem) for x in spoken]
     mute = [x for x in audio if not any(norm(Path(x).stem) in y or y in norm(Path(x).stem) for y in stems if y)]
     if mute:
@@ -698,7 +709,7 @@ def check(a):
         if not off and not e:
             fail.append(f"pending interview without an ID or a guide: {line[:90]}")
         elif not off and e not in gd and e not in eid:
-            fail.append(f"{e} is pending and has no guide")
+            look.append(f"{e} is pending and has no guide yet")
     for e, t in gd.items():
         if e not in tasks:
             fail.append(f"{e} has a guide but no line at the top of section 2")
@@ -716,7 +727,7 @@ def check(a):
             if re.search(r"(?i)¿\s*(?:no|acaso|verdad|cierto|(?:usted )?no (?:cree|le parece)|est[aá] de acuerdo)\b|(?:don't|isn't|wouldn't) (?:you|it)\b|,\s*(?:verdad|cierto|no|right)\s*\?", r[1]):
                 look.append(f"{e}, question {r[0]}: it suggests the answer")
         for x in re.findall(r"`([^`]+)`", t):
-            if re.search(r"\.\w{2,4}$", x) and x not in src and x not in audio and x.lower() not in CHAIN and x not in not_sources(folder):
+            if re.search(r"\.\w{2,4}$", x) and x not in src and x not in audio and not (folder / x).is_file() and x.lower() not in CHAIN and x not in not_sources(folder):
                 fail.append(f"{e}: its guide brings a file that isn't in the folder: {x}")
         for i in eid:
             if terms.get(i) in ("anonymous", "background", "off") and re.search(rf"\b{i}\b", t):
@@ -779,13 +790,21 @@ def check(a):
                 fail.append(f"{x} disappeared, and no line of the log says that it was removed and why")
             elif key in now and now[key] != was[key] and x not in told:
                 look.append(f"{x} changed since the last run and the latest log entry doesn't say so")
-    for x in dict.fromkeys(re.findall(r"(?i)(?:c\.?\s?c\.?|c[eé]dula)[^\n\d]{0,25}\d[\d.]{6,}|(?<![\d.])3\d{2}[ -]?\d{3}[ -]?\d{4}(?!\d)|[\w.+-]+@[\w-]+\.\w+", doc)):
+    for x in dict.fromkeys(re.findall(r"(?i)(?:\bc\.?\s?c\.?|c[eé]dula)[^\n\d]{0,25}\d[\d.]{6,}|(?<![\d.])3\d{2}[ -]?\d{3}[ -]?\d{4}(?!\d)|[\w.+-]+@[\w-]+\.\w+", doc)):
         look.append(f"personal data? '{x.strip()}'")
     print(f"{len(gs)} gaps, {len(gd)} guides, {len(es)} interviews coded, {len(cs)} themes, {len(qs)} quotes, {len(xs)} contradictions")
     print("FAIL\n" + "\n".join(f"- {x}" for x in dict.fromkeys(fail)) if fail else "PASS")
     if look:
         print("REVIEW\n" + "\n".join(f"- {x}" for x in dict.fromkeys(look)))
     return 1 if fail else 0
+
+
+def empty_zip(p):
+    try:
+        with zipfile.ZipFile(p) as z:
+            return not any(not n.endswith("/") for n in z.namelist())
+    except (OSError, zipfile.BadZipFile):
+        return False
 
 
 def stamp(a):
@@ -795,6 +814,7 @@ def stamp(a):
         sys.exit(f"missing: {REPORT}")
     on_disk = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()}
     known = {s["path"] for s in m["sources"]} | {c for s in m["sources"] for c in s["copies"]} | {x for x, _ in m["skipped"]}
+    known |= {x.split("!/")[0] for x in known} | {x for x in on_disk - known if x.lower().endswith(".zip") and empty_zip(folder / x)}     # a ZIP is known by what it has inside
     shut = tuple(x for x in known if x.endswith("/"))
     late = [x for x in on_disk - known if x != REPORT and kind_of(Path(x).name) != "junk" and not x.startswith(shut) and Path(x).name.lower() not in CHAIN and x not in not_sources(folder) and not any(q.startswith(".") for q in Path(x).parts)]
     if late:

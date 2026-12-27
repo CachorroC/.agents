@@ -1,6 +1,6 @@
 ---
 name: "investigation-factcheck"
-description: Fact-checks investigation-draft.md before publication. Breaks the draft into individual claims, traces each one to the original file in the investigation folder, marks it supported, weak, contradicted or unsupported, and lists every agency, contractor or person who still needs a chance to respond, in FACTCHECK.md. Use whenever the user wants to verify, fact-check or legally protect a draft, reportaje or investigation, asks whether the sources back what it says, whether it is ready to publish, who is owed a right of reply, or what could be challenged, even without naming the file. Run again after the draft or the folder changes. Also in Spanish - "verifica el borrador", "chequea los datos", "haz el fact-check", "¿está listo para publicar?", "qué afirmaciones no tienen respaldo", "a quién le falta el derecho de réplica". Not for writing or updating the draft (investigation-draft) or summarizing the folder (investigation-context).
+description: Fact-checks DRAFT.md before publication. Breaks the draft into individual claims, traces each one to the original file in the investigation folder, marks it supported, weak, contradicted or unsupported, and lists every agency, contractor or person who still needs a chance to respond, in FACTCHECK.md. Use whenever the user wants to verify, fact-check or legally protect a draft, reportaje or investigation, asks whether the sources back what it says, whether it is ready to publish, who is owed a right of reply, or what could be challenged, even without naming the file. Run again after the draft or the folder changes. Also in Spanish - "verifica el borrador", "chequea los datos", "haz el fact-check", "¿está listo para publicar?", "qué afirmaciones no tienen respaldo", "a quién le falta el derecho de réplica". Not for writing or updating the draft (investigation-draft) or summarizing the folder (investigation-context).
 ---
 
 # Investigation fact-check
@@ -9,14 +9,14 @@ Fourth step of a chain: `investigation-plan` asks, `investigation-context` recor
 
 The stories name agencies and contractors. One wrong figure or an accusation that goes further than its document can cost a rectification, a lawsuit, or the credibility of everything else in the piece. So read the draft as the lawyer of the entity it names would: look for the sentence that can't be defended. A comfortable verdict on a weak claim is the worst mistake here, because the journalist will stop looking.
 
-| File | Role |
-|---|---|
-| `investigation-draft.md` | What is being checked. Never evidence |
-| Every file in the folder and its subfolders | The evidence, and the only thing a verdict can rest on |
-| `CONTEXT.md` | Resolves `[S##]` to a file and helps you find things. **Not evidence**: the draft was written from it, so a mistake in it would confirm itself |
-| `PETITIONS.md` | Says which petitions were filed, when they were due and what was left unanswered, so it shows where to look. **Not evidence**: its verdicts are judgments |
-| `INTERVIEWS.md` | Says who said what, at what minute, how they know it and under which conditions, so it shows where to look. **Not evidence**: open the transcript |
-| `investigation-plan.md` | Its gotchas and points of view say where the story may fail. Its hypotheses prove nothing |
+| File                                        | Role                                                                                                                                                      |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DRAFT.md`                                  | What is being checked. Never evidence                                                                                                                     |
+| Every file in the folder and its subfolders | The evidence, and the only thing a verdict can rest on                                                                                                    |
+| `CONTEXT.md`                                | Resolves `[S##]` to a file and helps you find things. **Not evidence**: the draft was written from it, so a mistake in it would confirm itself            |
+| `PETITIONS.md`                              | Says which petitions were filed, when they were due and what was left unanswered, so it shows where to look. **Not evidence**: its verdicts are judgments |
+| `INTERVIEWS.md`                             | Says who said what, at what minute, how they know it and under which conditions, so it shows where to look. **Not evidence**: open the transcript         |
+| `PLAN.md`                                   | Its gotchas and points of view say where the story may fail. Its hypotheses prove nothing                                                                 |
 
 `SECOP.md` and `FIELDWORK.md`, if they exist, help you find documents but aren't evidence either: go to the contracts and `secop/` files, or to the field notes and photos, that they cite. The CSV files in `fieldwork/data/` serve to repeat a calculation, but they are the same evidence as the notes: a claim about what was seen needs the note.
 
@@ -44,6 +44,7 @@ It extracts every source to `<temp-dir>/text/S##.txt`, opens ZIP files and email
 - **`INTERVIEWS.md`**: if it exists, `prepare` prints its interviews, their conditions and the contradictions. Read it. It is kept by `investigation-interviews`. Section 1: gaps and their status. Section 2: interviews **not done yet**, with their guides. Section 3: one row per interview (`E01`), with who, capacity and interest, date, conditions, transcript and what was left unanswered. Section 5: quotes by theme (`Q001`), each with its minute, what it claims and how the person knows (`saw`, `did`, `read`, `heard`, `opinion`, `position`). Section 6: contradictions (`X01`). Section 8: what is still to be confirmed.
 - **`FIELDWORK.md`**: if it exists, `prepare` prints its visits. Read it. It is kept by `investigation-fieldwork`. Section 1: visits **not done yet**. Section 2: sites (`L01`). Section 3: codes, with what each includes and its unit. Section 5: visits (`V01`), with what was covered and what was *not recorded*, and records (`R001`), with value, how it was obtained, the words of the note and its file. Section 6: what the data shows and its limits. Section 7: what is still to be confirmed.
 - **`SECOP.md`**: if it exists, `prepare` prints its contracts. Read it. It is kept by `investigation-secop`. Section 2: contracts (`K01`), with initial and current value. Section 3: processes and bidders. Section 4: contractors. Section 5: additions and changes, with their state. Section 6: supervision. Section 7: what was specified against what was delivered. Section 8: gaps, contradictions and patterns that deserve a second look.
+- **`SPECIES.md`**: if it exists, `prepare` prints its plants (`SP01`). It is kept by `species-check`. Check a plant's status against the dated copy in `species/`, and check in the document itself that it names that plant. "No report found" isn't "not invasive".
 - **`DATA.md`**: if it exists, `prepare` prints its datasets, figures and decisions. Read it. It is kept by `investigation-data`. Section 2: datasets (`D01`), with the raw file, who made it, what one row is, what it covers and its limits. Section 3: what each column means, what an empty cell means, and how the tables connect. Section 4: every cleaning step. Section 5: decisions (`J01`) and how much each one moves a figure. Section 6: figures (`N01`), with value, n, how they are calculated and limits. Section 7: what is still missing.
 - **Media**: look at each photo the draft uses. For audio and video, use the transcript, or say you couldn't verify it.
 - **Other versions of the draft** (a Word export, an earlier text, a published advance) aren't evidence. The script sets aside the ones that share most of their sentences; watch for the rest.
@@ -114,12 +115,12 @@ Compare `<temp-dir>/data/figures.csv` with `data/figures.csv` and with the draft
 
 ## 4. Decide the verdict
 
-| Verdict | When |
-|---|---|
-| **Supported** | An original you opened says this, with the same strength, and nothing in the folder contradicts it |
-| **Weak** | There is a basis, but the sentence claims more than it gives |
+| Verdict          | When                                                                                                             |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Supported**    | An original you opened says this, with the same strength, and nothing in the folder contradicts it               |
+| **Weak**         | There is a basis, but the sentence claims more than it gives                                                     |
 | **Contradicted** | A file says something else: the cited one (a wrong figure, an altered quote) or another one the draft leaves out |
-| **Unsupported** | Nothing in the folder backs it, or the only source couldn't be opened. Say which of the two |
+| **Unsupported**  | Nothing in the folder backs it, or the only source couldn't be opened. Say which of the two                      |
 
 In Spanish: `respaldada`, `débil`, `contradicha`, `sin respaldo`.
 
@@ -140,12 +141,12 @@ Include everyone affected, not only those named: a contractor identified by a co
 
 Then look for their response in the folder. Be strict about what counts:
 
-| Status | Meaning |
-|---|---|
-| **Answered and included** | They were asked about this specific point, and the draft reflects the reply fairly |
-| **Answered, not included** | There is a reply the draft leaves out or shortens to the point of changing it |
-| **Asked, no reply** | There is proof of the request, with its date. The draft must say it |
-| **Not asked** | Nothing in the folder shows that they were asked about this |
+| Status                     | Meaning                                                                            |
+| -------------------------- | ---------------------------------------------------------------------------------- |
+| **Answered and included**  | They were asked about this specific point, and the draft reflects the reply fairly |
+| **Answered, not included** | There is a reply the draft leaves out or shortens to the point of changing it      |
+| **Asked, no reply**        | There is proof of the request, with its date. The draft must say it                |
+| **Not asked**              | Nothing in the folder shows that they were asked about this                        |
 
 An interview counts as a reply only if the transcript shows that this specific point was put to them. One pending in section 2 of `INTERVIEWS.md` is *not asked*; if its guide already has the question, refer to it (`E04`, question 5) instead of writing another.
 
@@ -160,7 +161,7 @@ Write `FACTCHECK.md` in the draft's language, translating the headings. Keep the
 ```markdown
 # Fact-check: <draft title>
 > Checked <date> · Draft fingerprint <the one prepare printed> · <n> evidence files opened of <n>
-> **Not a source.** Generated from investigation-draft.md; don't index it or cite it as evidence.
+> **Not a source.** Generated from DRAFT.md; don't index it or cite it as evidence.
 
 ## 1. Can it be published?
 ## 2. What to fix
@@ -193,9 +194,9 @@ The proposed wording uses only what the sources give. If there is no defensible 
 **4. Claim ledger.** Every claim, in the order of the draft:
 
 ```markdown
-| ID | Line | Claim | Verdict | Source and place | What the source says | Affects |
-|---|---|---|---|---|---|---|
-| C01 | 12, 48 | EAAB hizo 14 limpiezas en 2023 | Contradicted | S04 p. 3 | “se ejecutaron once (11) jornadas” | EAAB |
+| ID  | Line   | Claim                          | Verdict      | Source and place | What the source says               | Affects |
+| --- | ------ | ------------------------------ | ------------ | ---------------- | ---------------------------------- | ------- |
+| C01 | 12, 48 | EAAB hizo 14 limpiezas en 2023 | Contradicted | S04 p. 3         | “se ejecutaron once (11) jornadas” | EAAB    |
 ```
 
 - *Claim*: with the figures and names exactly as the draft has them.
@@ -221,7 +222,7 @@ It can't tell whether you judged well. So reread every *supported* claim that af
 
 As the last edit, run `stamp` with the same arguments: it records what was checked, so the next run knows what is new. Then delete the temp dir, which holds text from interviews. If the session can't write to the folder, send the file and say that it goes in the folder root.
 
-The report isn't evidence. The other skills of the chain skip it, as they do `PETITIONS.md`, `INTERVIEWS.md`, `FIELDWORK.md`, `SECOP.md` and `DATA.md`, but if CONTEXT.md has an index row for it from an older version, that row should be removed, so that no claim ends up confirmed by its own check.
+The report isn't evidence. The other skills of the chain skip it, as they do `PETITIONS.md`, `INTERVIEWS.md`, `FIELDWORK.md`, `SECOP.md`, `SPECIES.md` and `DATA.md`, but if CONTEXT.md has an index row for it from an older version, that row should be removed, so that no claim ends up confirmed by its own check.
 
 In a few lines, tell the user whether it can be published, the most dangerous claims, and who hasn't been asked. Don't repeat the report. A check like this shows whether the draft matches the folder. It doesn't show that the documents tell the truth, and it doesn't replace a lawyer's review: say so once if the story accuses anyone.
 
@@ -233,16 +234,16 @@ Running the skill again on a folder that has a report means one thing: bring wha
 
 **1. Take in the evidence**
 
-| `prepare` says | What to do |
-|---|---|
-| `NEW FILE` | Read it whole. Test it against *all* the claims, whatever their verdict, not only the ones it seems to be about |
-| `CHANGED FILE` | Read the new version. Check the claims it lists again, repeat their calculations, and look for anything that touches others |
-| `REMOVED FILE` | Look for another source for the claims it lists. Without one, they are unsupported |
-| `NEW OR CHANGED MEDIA` | Look at it, or use its transcript. If you can't, it goes in section 5 |
-| `INTERVIEWS.md IS NEW OR CHANGED` | Look at the conditions, the basis and the contradictions, and check again the claims that rest on a transcript |
-| `FIELDWORK.md`, `SECOP.md` or `DATA.md IS NEW, CHANGED OR GONE` | Check again the claims that rest on field notes, on contracts, or on a figure. The log of `DATA.md` says which figures moved |
-| `REMOVED FILE ...` with one of these guides, or a file in `data/` | An older report took it as evidence. Give those claims the file it was made from |
-| `SOURCE IDs THAT CHANGED` | Update them in the report, all at once so that none is replaced twice |
+| `prepare` says                                                                | What to do                                                                                                                                        |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEW FILE`                                                                    | Read it whole. Test it against *all* the claims, whatever their verdict, not only the ones it seems to be about                                   |
+| `CHANGED FILE`                                                                | Read the new version. Check the claims it lists again, repeat their calculations, and look for anything that touches others                       |
+| `REMOVED FILE`                                                                | Look for another source for the claims it lists. Without one, they are unsupported                                                                |
+| `NEW OR CHANGED MEDIA`                                                        | Look at it, or use its transcript. If you can't, it goes in section 5                                                                             |
+| `INTERVIEWS.md IS NEW OR CHANGED`                                             | Look at the conditions, the basis and the contradictions, and check again the claims that rest on a transcript                                    |
+| `FIELDWORK.md`, `SECOP.md`, `SPECIES.md` or `DATA.md IS NEW, CHANGED OR GONE` | Check again the claims that rest on field notes, on contracts, on a plant's status, or on a figure. The log of `DATA.md` says which figures moved |
+| `REMOVED FILE ...` with one of these guides, or a file in `data/`             | An older report took it as evidence. Give those claims the file it was made from                                                                  |
+| `SOURCE IDs THAT CHANGED`                                                     | Update them in the report, all at once so that none is replaced twice                                                                             |
 
 For each claim ask: does this confirm it, correct it, contradict it, or answer something that was missing? A weak or unsupported claim may now be supported, and a supported one may fall. The new document may also be a reply: update its status in section 3, and check that the draft reflects it fairly. A denial doesn't make a claim false, but if the draft leaves it out, it isn't finished. And it may mention someone new who is affected.
 
@@ -254,10 +255,10 @@ For each claim ask: does this confirm it, correct it, contradict it, or answer s
 
 ```markdown
 ### <date>
-| New, changed or removed | What it changes |
-|---|---|
+| New, changed or removed                        | What it changes                                                        |
+| ---------------------------------------------- | ---------------------------------------------------------------------- |
 | derechos-peticion/anexos/acta-7.pdf (S12, new) | C06: weak → supported. C21: contradicted. Section 3: Intervías replied |
-| fotos/canal-04.jpg (new) | Nothing |
+| fotos/canal-04.jpg (new)                       | Nothing                                                                |
 ```
 
 Every new, changed or removed file goes there with its full path, even if it changes nothing, because that shows it was read. `check` fails if one is missing or if a claim disappears without explanation.
