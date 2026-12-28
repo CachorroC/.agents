@@ -17,15 +17,15 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import chain_files as chains
 import petition_files as petitions
 import post_files as posts
 
 csv.field_size_limit(2**31 - 1)
 
-STORY = "draft of the story"
 SKIP_DIRS = {"node_modules", "__pycache__", "__MACOSX", ".git", ".svn", ".claude", ".obsidian", ".ipynb_checkpoints"}
 QUIET = {"media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder",
-         "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND, STORY}  # skipped by design; the rest must be named in CONTEXT.md
+         "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND}  # skipped by design; the rest must be named in CONTEXT.md
 MAX_UNPACK = 2 * 10**9
 MEDIA = {"jpg","jpeg","png","gif","webp","bmp","tif","tiff","heic","svg","psd","ai","raw","cr2","nef","dng",
          "mp3","wav","m4a","aac","ogg","opus","flac","wma","aiff","mp4","mov","avi","mkv","webm","m4v","mts","3gp"}
@@ -38,7 +38,7 @@ MAX_DISTINCT = 50000    # stop counting distinct values here
 NULLS = {"","na","n/a","n.a.","nan","null","none","nd","n.d.","nd.","s/d","sd","s.d.","sin dato","sin datos",
          "sin información","sin informacion","no aplica","no reporta","-","--","—","."}
 INDEX_ROW = re.compile(r"^\|\s*(S\d+)\s*\|\s*`?(.+?)`?\s*\|\s*([^|]*?)\s*\|\s*`?([0-9a-f]{8})`?\s*\|[ \t]*(.*?)[ \t]*\|?[ \t]*$", re.M)
-PLAN = "PLAN.md"
+PLAN = chains.PLAN
 
 
 def sha(p):
@@ -189,23 +189,6 @@ def ocr_page(p, n, lang):
         return run(["tesseract", str(img), "-", "-l", lang]).stdout.decode("utf-8", "replace") if img else ""
 
 
-def picture_pages(p):
-    """Pages with a large picture that isn't the letterhead: a table pasted as an image has no text to extract"""
-    if not shutil.which("pdfimages"):
-        return []
-    seen, big = {}, set()
-    for x in run(["pdfimages", "-list", str(p)]).stdout.decode(errors="replace").splitlines()[2:]:
-        c = x.split()
-        try:
-            page, w, h, obj, dx, dy = int(c[0]), int(c[3]), int(c[4]), c[10], float(c[12]), float(c[13])
-        except (ValueError, IndexError):
-            continue
-        seen.setdefault(obj, set()).add(page)
-        if c[2] == "image" and dx and dy and w / dx >= 3.5 and h / dy >= 1.2:      # inches on the page
-            big.add((page, obj))
-    return sorted({page for page, obj in big if len(seen[obj]) < 3})
-
-
 def read_pdf(p, ocr, lang):
     pages, notes = pdf_pages(p), []
     thin = [i for i, t in enumerate(pages, 1) if len(re.sub(r"\s", "", t)) < 40]
@@ -226,9 +209,6 @@ def read_pdf(p, ocr, lang):
     left = [i for i in thin if i not in done]
     if left:
         notes.append(f"pages with almost no text: {ranges(left)}")
-    pics = [i for i in picture_pages(p) if i not in thin]
-    if pics:
-        notes.append(f"large pictures beside the text, LOOK AT THEM, a table may be one: p. {ranges(pics)}")
     status = "needs-visual-read" if left and len(left) * 2 >= len(pages) else "ok"
     return "\n".join(f"[p. {i}]\n{t.rstrip()}" for i, t in enumerate(pages, 1)), status, notes, len(pages)
 
@@ -356,7 +336,7 @@ def profile(title, rows):
     width = max((sum(1 for v in r if cell(v)) for r in buf), default=0)
     for i, r in enumerate(buf):
         filled = [v for v in r if cell(v)]
-        if len(filled) >= max(1, width * 0.7) and sum(isinstance(v, str) and (not RE_DOT.match(v.strip()) or bool(re.fullmatch(r"(?:19|20)\d\d", v.strip()))) for v in filled) >= len(filled) * 0.6:
+        if len(filled) >= max(1, width * 0.7) and sum(isinstance(v, str) and not RE_DOT.match(v.strip()) for v in filled) >= len(filled) * 0.6:
             head, pre, buf = r, buf[:i], buf[i + 1:]
             break
     out = [f"## {title}"]
@@ -400,7 +380,7 @@ def profile(title, rows):
     show = keep if n <= FULL_ROWS else keep[:5]
     out += ["", "All rows:" if n <= FULL_ROWS else "First 5 rows:",
             "| " + " | ".join(names) + " |", "|" + "---|" * len(names)]
-    out += ["| " + " | ".join(cell(v)[:200] + (" [CUT: see the file]" if len(cell(v)) > 200 else "") for v in r) + " |" for r in show]
+    out += ["| " + " | ".join(cell(v)[:200] for v in r) + " |" for r in show]
     return "\n".join(out), n
 
 
@@ -413,27 +393,6 @@ def table_csv(p, ext):
     return f"Delimiter {best!r}, encoding {enc}\n\n{s}", n
 
 
-def fills(p):
-    """{sheet: line} with the cells that have a background colour, which often carries meaning (below the limit, corrected...)"""
-    import openpyxl
-    if Path(p).stat().st_size > 5_000_000:
-        return {}
-    out = {}
-    for ws in openpyxl.load_workbook(p).worksheets:
-        by = {}
-        for row in ws.iter_rows():
-            for c in row:
-                if c.value is not None and c.fill and c.fill.fill_type == "solid":
-                    k = c.fill.fgColor
-                    k = k.rgb if k.type == "rgb" else f"{k.type} {k.value}"
-                    if k not in ("FFFFFFFF", "00FFFFFF"):
-                        by.setdefault(k, []).append(c.coordinate)
-        if by:
-            out[ws.title] = "Cell colours (look for a legend; they may change what a value means): " + "; ".join(
-                f"{k}: {len(v)} cells, {', '.join(v[:12])}{'...' if len(v) > 12 else ''}" for k, v in by.items())
-    return out
-
-
 def table_xlsx(p):
     try:
         import openpyxl
@@ -441,16 +400,12 @@ def table_xlsx(p):
         raise RuntimeError("openpyxl is not installed (pip install openpyxl)")
     wb = openpyxl.load_workbook(p, read_only=True, data_only=True)
     out, total = [], 0
-    try:
-        colour = fills(p)
-    except Exception:
-        colour = {}
     for ws in wb.worksheets:
         if hasattr(ws, "reset_dimensions"):
             ws.reset_dimensions()
         s, n = profile(f"Sheet: {ws.title}" + ("" if ws.sheet_state == "visible" else " (HIDDEN SHEET)"),
                        ws.iter_rows(values_only=True))
-        out.append(s + (f"\n{colour[ws.title]}" if ws.title in colour else ""))
+        out.append(s)
         total += n
     return "\n\n".join(out), total
 
@@ -627,13 +582,12 @@ def walk(folder, work, drafts=False):
                 skipped.append((rel, "link"))
             else:
                 add(rel, f, p)
-    skipped += [(rel, STORY) for rel, *_ in docs if rel.lower() in ("draft.md", "investigation-draft.md")]      # written from the sources: indexed, the story would back itself
     skipped += [(rel, posts.KIND) for rel, *_ in docs if posts.is_post(folder, rel)]      # made from the draft
-    docs = [x for x in docs if not posts.is_post(folder, x[0]) and x[0].lower() not in ("draft.md", "investigation-draft.md")]
+    docs = [x for x in docs if not posts.is_post(folder, x[0])]
     unfiled, homes = petitions.state(folder, SKIP_DIRS)
     HOMES.clear()
     HOMES.update(homes)
-    if not drafts:          # investigation-petitions asks for them; for everybody else they aren't sources yet
+    if not drafts:          # the two petition skills ask for them; for everybody else they aren't sources yet
         skipped += [(rel, "petition not filed yet") for rel, *_ in docs if petitions.nfc(rel) in unfiled]
         docs = [x for x in docs if petitions.nfc(x[0]) not in unfiled]
     # photos, audio and archives copied to anexos/: the original is already listed
@@ -651,7 +605,7 @@ def kind_of(f):
     if low == "context.md":
         return "existing CONTEXT.md"
     if low in petitions.TRACKERS:
-        return "petitions tracker"      # written by investigation-petitions: a guide to the petitions, never a source
+        return "petitions tracker"      # PETITIONS.md or REQUESTS.md, written by the petition skills: guides, never a source
     if low in ("factcheck.md", "investigation-factcheck.md"):      # the second is its old name
         return "fact-check report"      # written by investigation-factcheck about the draft: never a source
     if f.startswith(("~$", "._")) or low in ("thumbs.db", "desktop.ini", ".ds_store", ".gitignore", ".gitattributes"):
@@ -671,14 +625,14 @@ def kind_of(f):
 
 def dedupe(docs, old=()):
     """Group byte-identical files -> [(rel, ext, path, sha, [other paths])], keeping the least nested one.
-    A file outside an anexos/ folder wins over the copy annexed to a petition, and a loose file over one inside a ZIP or email. Ties: the path already in the index, then alphabetical."""
+    A loose file wins over one inside a ZIP or email. Ties: the path already in the index, then alphabetical."""
     known, groups = {v["path"] for v in old.values()} if old else set(), {}
     for rel, ext, p in docs:
         h = sha(p)
         groups.setdefault((h, rel if not p.stat().st_size else ""), []).append((rel, ext, p, h))   # empty files aren't copies
     out = []
     for g in groups.values():
-        g.sort(key=lambda x: (Path(x[0]).name.lower() != PLAN.lower(), petitions.is_annex(x[0], HOMES), "/anexos/" in x[0].lower(), "!/" in x[0], x[0].count("/"), x[0] not in known, x[0]))
+        g.sort(key=lambda x: (x[0].lower() != PLAN.lower(), petitions.is_annex(x[0], HOMES), "!/" in x[0], x[0].count("/"), x[0] not in known, x[0]))
         out.append((*g[0], [x[0] for x in g[1:]]))
     return out
 
@@ -710,6 +664,7 @@ def scan(a):
     folder, work = Path(a.folder).resolve(), Path(a.work).resolve()
     if not folder.is_dir():
         sys.exit(f"Not a folder: {folder}")
+    chains.rename(folder)
     (work / "text").mkdir(parents=True, exist_ok=True)
     ctx = next((p for p in folder.iterdir() if p.name.lower() == "context.md"), None)
     old = read_index(ctx)
@@ -745,13 +700,12 @@ def scan(a):
         except Exception as e:
             text, it["status"], it["notes"] = "", "error", [" ".join(f"{type(e).__name__}: {e}".split())[:120]]
         it["words"], it["parts"] = len(text.split()), len(text) // 60000 + 1
-        it["texthash"] = hashlib.sha256(norm(re.sub(r"(?m)^\[p\. \d+\]$", "", text)).encode()).hexdigest() if it["words"] >= 30 else ""
+        it["texthash"] = hashlib.sha256(norm(text).encode()).hexdigest() if it["words"] >= 30 else ""
         (work / "text" / f"{sid}.txt").write_text(text, "utf-8")
         items.append(it)
     items.sort(key=lambda x: int(x["id"][1:]))
     removed = [{"id": k, "path": v["path"]} for k, v in old.items() if k not in gone]
-    plan = next((i["path"] for i in items if i["path"].lower() == PLAN.lower()), None) or \
-        next((i["path"] for i in items if Path(i["path"]).name.lower() == PLAN.lower()), None)
+    plan = next((i["path"] for i in items if i["path"].lower() == PLAN.lower()), None)       # only in the root
     esc = lambda s: s.replace("|", "\\|")
     for i in items:
         i["default"] = i["size"] or i["ext"] or "file"
@@ -805,7 +759,7 @@ def scan(a):
                 print(f"  {r['id']} is still in the folder, but it is made from the draft and was never a source: cite the original wherever {r['id']} was cited, and drop its row")
     if skipped:
         print(f"\nNOT READ ({len(skipped)}): " + ", ".join(f"{n} {k}" for k, n in Counter(k for _, k in skipped).items()))
-        for r, k in [x for x in skipped if x[1] not in ("media", "binary", "lockfile", "fact-check report", "petitions tracker", "copy of an annex", posts.KIND, STORY)]:
+        for r, k in [x for x in skipped if x[1] not in ("media", "binary", "lockfile", "fact-check report", "petitions tracker", "copy of an annex", posts.KIND)]:
             print(f"  {k}: {r}")
 
 
@@ -900,12 +854,12 @@ def check(a):
                     fail.append(f"line {n}: quote not found in {', '.join(ids)}: \"{part.strip()[:90]}\"")
         if "[calc" in line:
             continue
-        for x in re.findall(r"\d[\d.,]*\d", re.sub(r"\[[^\]]*\]|\b(?:[Vv]er|[Ss]ee) \d+(?:\.\d+)?\b", " ", line)):
+        for x in re.findall(r"\d[\d.,]*\d", re.sub(r"\[[^\]]*\]", " ", line)):
             d = re.sub(r"[.,]", "", x).lstrip("0")
             if len(d) >= 3 or re.search(r"[.,]\d", x):
                 if not any(d in body(s)[2] for s in ids):
                     review.append(f"line {n}: figure {x} not found in {', '.join(ids)} (mark computed values [calc: ...])")
-    silent = [k for k, i in src.items() if k not in cited and i["status"] == "ok" and i["path"] != man["plan"] and not i["path"].startswith("data/extracted/")]      # copies of tables: the original is what gets cited
+    silent = [k for k, i in src.items() if k not in cited and i["status"] == "ok" and i["path"] != man["plan"]]
     if silent:
         review.append("read but never cited: " + ", ".join(f"{k} {src[k]['path']}" for k in silent) + " (missed, or irrelevant and noted as such?)")
     bad = [f"{k} ({i['status']})" for k, i in src.items() if i["status"] in ("needs-visual-read", "error", "unsupported", "empty")]
@@ -928,7 +882,7 @@ if __name__ == "__main__":
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("scan")
     s.add_argument("folder"); s.add_argument("--work", required=True)
-    s.add_argument("--drafts", action="store_true", help="include the petitions not filed yet (investigation-petitions)")
+    s.add_argument("--drafts", action="store_true", help="include the petitions not filed yet (the petition skills)")
     s.add_argument("--ocr", action="store_true"); s.add_argument("--lang", default="spa+eng")
     c = sub.add_parser("check")
     c.add_argument("folder"); c.add_argument("--work", required=True); c.add_argument("--context")

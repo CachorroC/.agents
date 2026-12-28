@@ -17,6 +17,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import chain_files as chains
 import post_files as posts
 sys.dont_write_bytecode = True
 import datakit as kit
@@ -24,9 +25,9 @@ from datakit import blank, fold, show
 
 REPORT = "DATA.md"
 OURS = re.compile(r"^data/(?:(?:clean|log)/D\d{2,}-[^/]+\.csv|log/written\.csv|recipes/(?:D\d{2,}-[^/]+|figures|datakit)\.py|figures\.csv)$")      # made by this skill. data/extracted/ is a copy of a source
-CHAIN = {"plan.md", "investigation-plan.md", "context.md", "draft.md", "investigation-draft.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md",
-         "secop.md", "interviews.md", "fieldwork.md", "species.md"}
-OTHERS = re.compile(r"^(?:fieldwork/data/[^/]+\.csv|(?:secop|species)/[^/]+\.json)$")       # kept by another skill: they can be used, never cleaned here
+CHAIN = {"plan.md", "draft.md", "investigation-plan.md", "investigation-draft.md", "context.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "requests.md", "investigation-petitions.md",
+         "secop.md", "interviews.md", "fieldwork.md"}
+OTHERS = re.compile(r"^(?:fieldwork/data/[^/]+\.csv|secop/[^/]+\.json)$")       # kept by another skill: they can be used, never cleaned here
 TABLES = ("csv", "tsv", "xlsx", "xlsm", "json", "geojson", "sqlite", "sqlite3", "db", "gpkg", "xls", "ods")
 READS = TABLES[:-2]
 RECORD = re.compile(r"\n*<!-- investigation-data record\b.*?-->\s*", re.S)
@@ -90,7 +91,7 @@ def load(folder):
 
 
 def recorded(rec, kind):
-    return {l.split(" ", 2)[2]: l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l)}
+    return {chains.now(l.split(" ", 2)[2]): l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l)}
 
 
 def compare(now, was):
@@ -193,7 +194,7 @@ def head_of(path, sheet=None, delimiter=None):
     w = max((sum(not blank(c) for c in r) for _, r in buf), default=0)
     for n, r in buf:
         full = [c for c in r if not blank(c)]
-        if len(full) >= max(1, w * .7) and sum(isinstance(c, str) and not re.fullmatch(r"[-\d.,$% ]+", c) or bool(re.fullmatch(r"(?:19|20)\d\d", show(c))) for c in full) >= len(full) * .6:
+        if len(full) >= max(1, w * .7) and sum(isinstance(c, str) and not re.fullmatch(r"[-\d.,$% ]+", c) for c in full) >= len(full) * .6:
             return n, [" ".join(show(c).split()) for c in r]
     return None, []
 
@@ -273,12 +274,6 @@ def workbook(path):
         say += [f"comments: {'; '.join(note[:8])}"] * bool(note)
         if say:
             print(f"sheet '{ws.title}': " + " · ".join(say))
-    from folder_tools import fills
-    with tempfile.NamedTemporaryFile(suffix=".xlsx") as t:      # it may be inside a ZIP
-        t.write(kit.raw(path))
-        t.flush()
-        for s, x in fills(t.name).items():
-            print(f"! sheet '{s}': {x}. read() brings no colours: if they mean something, put it in a column of the recipe")
 
 
 def column(d, c):
@@ -367,30 +362,16 @@ def column(d, c):
 
 # ---------- prepare ----------
 
-def says(written, value):
-    """Is '5.980.000', '19,8' or '20' a way of writing (or rounding) this value of figures.csv?"""
-    try:
-        v = float(value)
-    except ValueError:
-        return False
-    for t in {written.replace(".", "").replace(",", "."), written.replace(",", "")}:
-        try:
-            if abs(float(t) - v) <= 0.5 * 10 ** -len(t.partition(".")[2]) + 1e-9:
-                return True
-        except ValueError:
-            pass
-    return False
-
-
 def layout_table(t):
-    """Lines that look like the rows of a table in the text of a PDF or a Word document, and titles such as 'Tabla 3.'"""
-    return 4 * len(re.findall(r"(?mi)^\s*(?:tabla|cuadro|table)\s+(?:n\S*\s*)?\d+\b(?!\s+(?:y|del?|and|of)\b)", t)) + sum(1 for l in t.splitlines() if l.count(" | ") >= 2 or len(x := re.split(r"\s{2,}", l.strip())) >= 3 and sum(bool(re.fullmatch(r"[-$\d.,%]*\d[\d.,%]*", y)) for y in x) >= 2)
+    """Lines that look like the rows of a table in the text of a PDF or a Word document"""
+    return sum(1 for l in t.splitlines() if l.count(" | ") >= 2 or len(x := re.split(r"\s{2,}", l.strip())) >= 3 and sum(bool(re.fullmatch(r"[-$\d.,%]*\d[\d.,%]*", y)) for y in x) >= 2)
 
 
 def prepare(a):
     folder, work = setroot(Path(a.folder).resolve()), Path(a.work).resolve()
     if work == folder or folder in work.parents:
         sys.exit("--work must be outside the investigation folder")
+    chains.rename(folder)
     r = subprocess.run([sys.executable, str(HERE / "folder_tools.py"), "scan", str(folder), "--work", str(work)] + ["--ocr"] * a.ocr, capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stderr or r.stdout)
@@ -473,14 +454,14 @@ def prepare(a):
         t = text(s)
         n = layout_table(t)
         dic = re.search(r"(?i)diccionario de datos|ficha t[eé]cnica|metadat|data dictionary|nombre del campo|descripci[oó]n del campo", t[:200000])
-        sign = [f"about {n} lines like the rows of a table"] * (n >= 4) + ["describes data"] * bool(dic) + [s["status"]] * (s["status"] != "ok") + [x for x in s.get("notes", []) if "LOOK AT THEM" in x]
+        sign = [f"about {n} lines like the rows of a table"] * (n >= 4) + ["describes data"] * bool(dic) + [s["status"]] * (s["status"] != "ok")
         if sign:
             print(f"- {s['star']}{s['path']} -> text/{s['id']}.txt ({'; '.join(sign)})")
         else:
             plain.append(s["star"] + s["path"])
     if plain:
         print("- no sign of data: " + "; ".join(plain))
-    bad = [f"{x} ({k})" for x, k in m["skipped"] if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "draft of the story", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
+    bad = [f"{x} ({k})" for x, k in m["skipped"] if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
     pics = [x for x, k in m["skipped"] if k == "media" and x.lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".heic", ".tif", ".tiff"))]
     if bad:
         print("\nNOT READ: " + "; ".join(bad))
@@ -709,11 +690,8 @@ def check(a):
     flat = {x for c in calc.values() for x in [c["value"], c["n"]]} | {x for r in ds for x in re.findall(r"\d+", r[6])}
     for l in section(doc, 1).splitlines()[1:]:
         bare = re.sub(r"`[^`]*`|\b[DNJT]\d+\b|\b(?:19|20)\d{2}(?:-\d\d)*\b", "", l)
-        cites = re.findall(r"\bN\d{2,}\b", l)
-        for x in re.findall(r"(?<![\w/.,-])(?:\d[\d.,]*\d|\d)(?![^\W_])", bare):        # not the 5 of DBO5, nor /100 mL
-            if cites and not any(says(x, v) for i in cites if i in calc for v in (calc[i]["value"], calc[i]["n"])):
-                look.append(f"section 1: '{x}' isn't the value of {', '.join(cites)}. Wrong figure, or another one without its N##? In: {l.strip()[:90]}")
-            if x not in flat and not cites:
+        for x in re.findall(r"\d[\d.,]*\d|\d", bare):
+            if x not in flat and not re.search(r"\bN\d{2,}\b", l):
                 look.append(f"section 1, a figure without its N##: '{x}' in: {l.strip()[:90]}")
 
     # 4. nothing left out

@@ -1,6 +1,6 @@
 ---
 name: "investigation-secop"
-description: "Rebuilds the trail of public contracts in a journalistic investigation - process, bidders, contractor, additions, supervisor and plant or service specifications - and keeps it in SECOP.md. Reads the contract documents in the folder and queries SECOP open data, keeping dated copies. Use whenever the user mentions SECOP, a contract, licitación, proceso, contratista, consorcio, adición, otrosí, interventoría or supervisor, gives a CO1 number or a SECOP link, or asks who won, who else bid, how much it grew, who oversaw it, or what species or service was agreed and delivered, even without naming the file. Run again when a file arrives or SECOP may have changed - it updates SECOP.md in place, never from scratch. Also in Spanish - \"reconstruye el contrato\", \"quién ganó la licitación\", \"cuánto se adicionó\", \"quién era el supervisor\", \"qué plantas pedía el contrato\", \"actualiza el SECOP\". Not for summarizing the whole folder (investigation-context) or following petitions (investigation-petitions)."
+description: "Rebuilds the trail of public contracts in a journalistic investigation - process, bidders, contractor, additions, supervisor and plant or service specifications - and keeps it in SECOP.md. Reads the contract documents in the folder and queries SECOP open data, keeping dated copies. Use whenever the user mentions SECOP, a contract, licitación, proceso, contratista, consorcio, adición, otrosí, interventoría or supervisor, gives a CO1 number or a SECOP link, or asks who won, who else bid, how much it grew, who oversaw it, or what species or service was agreed and delivered, even without naming the file. Run again when a file arrives or SECOP may have changed - it updates SECOP.md in place, never from scratch. Also in Spanish - \"reconstruye el contrato\", \"quién ganó la licitación\", \"cuánto se adicionó\", \"quién era el supervisor\", \"qué plantas pedía el contrato\", \"actualiza el SECOP\". Not for summarizing the whole folder (investigation-context) or following petitions (investigation-petitions-tracker)."
 ---
 
 # Investigation SECOP
@@ -28,6 +28,7 @@ python3 <skill-dir>/scripts/secop_tools.py prepare "<folder>" --work "<temp-dir>
 It walks every subfolder, ZIP file and email attachment, extracts the text to `<temp-dir>/text/`, and lists the files with signs of being contract documents, the process and contract numbers in them, and the SECOP copies already saved.
 
 - **`MODE: update`**: SECOP.md exists. Go to step 7, even if the user only said to run the skill.
+- **`RENAMED: investigation-plan.md -> PLAN.md`** (or `investigation-draft.md -> DRAFT.md`): the file had its old name. It is the same file, so go on with it and tell the user.
 - **No text** (scans, common in signed contracts and *actas*): rerun with `--ocr`, and confirm figures, names and dates against the page image.
 - **Photos and screenshots**: look at the ones that may show a contract page, a site sign (*valla*) or the planting.
 
@@ -234,4 +235,4 @@ Then:
 
 Run `check` and `stamp` again. Tell the user what arrived, what changed in the trail, and whether it affects what the story says.
 
-SECOP.md isn't evidence for the rest of the chain, and the files in `secop/` are. If CONTEXT.md exists and there are new files, suggest running `investigation-context`. It indexes the contracts and the copies in `secop/`, and reads `SECOP.md` only as a guide. The gaps in section 8 are the raw material for the next derecho de petición.
+SECOP.md isn't evidence for the rest of the chain, and the files in `secop/` are. If CONTEXT.md exists and there are new files, suggest running `investigation-context`. It indexes the contracts and the copies in `secop/`, and reads `SECOP.md` only as a guide. The gaps in section 8 are the raw material for the next derecho de petición: `investigation-petitions-builder` reads them.

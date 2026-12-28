@@ -33,6 +33,7 @@ It walks every subfolder, ZIP file and email attachment, finds the transcripts w
 
 - **`first run`**: steps 2 to 7. Without transcripts, steps 4 and 5 wait.
 - **`update`**: step 8, even if the user only said to run the skill.
+- **`RENAMED: investigation-plan.md -> PLAN.md`** (or `investigation-draft.md -> DRAFT.md`): the file had its old name. It is the same file, so go on with it and tell the user.
 
 Then read `PLAN.md` whole, and `CONTEXT.md`, `PETITIONS.md`, `SECOP.md`, `FIELDWORK.md`, `SPECIES.md`, `DATA.md`, `DRAFT.md` and `FACTCHECK.md` if they exist, for what they leave open. None of them is evidence. `POST.md`, if it exists, is made from the draft by `investigation-publish`: the script skips it, and nothing in it is evidence. If there is no plan, ask what the investigation must establish; don't infer it from the transcripts.
 

@@ -36,11 +36,11 @@ The scan list is your reading list: every ID on it must be read, whatever its fo
 
 ## 2. Read the plan first
 
+If the scan says `RENAMED: investigation-plan.md -> PLAN.md` (or `investigation-draft.md -> DRAFT.md`), the file had its old name. It is the same file, so go on with it, use the new name in CONTEXT.md, and tell the user.
+
 If `PLAN.md` exists, read it before anything else. The question, hypotheses, scope, places, period and actors decide how much space each fact deserves. When the plan sets rules for the project, such as naming or source protection, follow them.
 
-**Then read `PETITIONS.md`**, if the scan lists it. It is kept by `investigation-petitions`. Section 1: what is urgent. Section 2: one row per petition (`P01`), with entity, filing number, date received, legal due date, status and files. Section 3: each question with its verdict (answered, partial, evaded, refused, no answer, doesn't exist, forwarded, pending), the words of the reply and its file, and the annexes that arrived or didn't. Section 4: drafts **not filed yet**. Section 5: contradictions between entities and silences.
-
-Without a `PETITIONS.md`, a petition with no filing number or proof of filing in the folder counts as not filed: say so wherever you mention it, and never write that the entity was asked.
+**Then read `PETITIONS.md`**, if the scan lists it. It is kept by `investigation-petitions-tracker`. Section 1: what is urgent. Section 2: one row per petition (`P01`), with entity, filing number, date received, legal due date, status and files. Section 3: each question with its verdict (answered, partial, evaded, refused, no answer, doesn't exist, forwarded, pending), the words of the reply and its file, the history of the petition (extensions, transfers, suspensions), and the annexes that arrived or didn't. `SDA (from P01)` is a petition that another entity transferred: the SDA is the one that owes the answer, from its own date. Section 4: the next move for each open question, **not filed yet** (a tracker from before the skill was split may still hold drafts there). Section 5: contradictions between entities and silences. `REQUESTS.md`, if it exists, is the workbench of `investigation-petitions-builder`: what is still missing and the letters being written. It is skipped as a source, and **nothing in it has been asked** until `PETITIONS.md` says so.
 
 It is a guide, not a source. It has no `S##` and no index row, and it isn't evidence of anything, because its verdicts are judgments made from the same files you are reading. Use it to know which reply belongs to which petition and what was left unanswered, and then state each fact from the petition or the reply, with its `[S##]`. If a file and the tracker disagree, the file wins: say so in section 9 and tell the user. The petitions that the scan marks as `NOT FILED` were never sent, so never write that the entity was asked. The copies in the `anexos/` folders of the institutions are ignored, since the originals are already sources.
 
@@ -90,15 +90,15 @@ If `PLAN.md` itself is new or changed, compare its question, hypotheses and scop
 
 What to extract, with depth set by relevance to the question:
 
-| Material                                 | Capture                                                                                                                                                                            |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Right-to-petition requests and responses | Entity, filing number, dates filed and answered, what was asked, what was answered, **what was left unanswered or evaded**, legal grounds for any refusal, annexes                 |
-| Datasets                                 | Unit of observation (what one row is), coverage, columns with meaning and units, codes, gaps, duplicates, limits of the data, and the figures that answer the question             |
-| Institutional and legal documents        | Who issued it, number, date, whether it is in force, obligations, thresholds, amounts, deadlines, who is responsible                                                               |
-| Interviews and focus groups              | Who speaks and in what capacity, date, claims, strong verbatim quotes, disagreements between participants, conditions on use                                                       |
-| Archives and press                       | What it establishes, when, and who said so                                                                                                                                         |
-| Methods, code, notes                     | Definitions, workflows step by step, cleaning decisions, formulas, warnings, edge cases, explicit do / don't rules                                                                 |
-| Data access and configuration            | Portals, API endpoints, parameters, query limits, file versions, settings needed to repeat a download or analysis. Never copy passwords, keys or tokens: say which file holds them |
+| Material | Capture |
+|---|---|
+| Right-to-petition requests and responses | Entity, filing number, dates filed and answered, what was asked, what was answered, **what was left unanswered or evaded**, legal grounds for any refusal, annexes |
+| Datasets | Unit of observation (what one row is), coverage, columns with meaning and units, codes, gaps, duplicates, limits of the data, and the figures that answer the question |
+| Institutional and legal documents | Who issued it, number, date, whether it is in force, obligations, thresholds, amounts, deadlines, who is responsible |
+| Interviews and focus groups | Who speaks and in what capacity, date, claims, strong verbatim quotes, disagreements between participants, conditions on use |
+| Archives and press | What it establishes, when, and who said so |
+| Methods, code, notes | Definitions, workflows step by step, cleaning decisions, formulas, warnings, edge cases, explicit do / don't rules |
+| Data access and configuration | Portals, API endpoints, parameters, query limits, file versions, settings needed to repeat a download or analysis. Never copy passwords, keys or tokens: say which file holds them |
 
 If `DATA.md` exists, its figures come first, and only what it lacks is calculated here. For large datasets, start from the script's profile and run code on the original file for the figures the question needs. Never estimate a figure from sample rows. Respect the profile's warnings: values such as `<0.02` (below the detection limit) or `1.234` (thousands or decimals?) change results. State how you treated them.
 

@@ -10,14 +10,14 @@
 export writes only its three CSV files; stamp writes only the hidden block at the end of FIELDWORK.md. Nothing else writes in the folder.
 folder_tools.py, beside this file, is the reader of investigation-context.
 """
-import zipfile, argparse, csv, datetime as dt, hashlib, io, json, math, re, signal, statistics, subprocess, sys, unicodedata
+import argparse, csv, datetime as dt, hashlib, io, json, math, re, signal, statistics, subprocess, sys, unicodedata
 import xml.etree.ElementTree as ET
 from collections import defaultdict
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import chain_files as chains
 import post_files as posts
 import guide_files
 from folder_tools import kind_of
@@ -25,8 +25,8 @@ from folder_tools import kind_of
 REPORT = "FIELDWORK.md"
 DATA = "fieldwork/data"
 CSVS = ("visits", "records", "photos")
-CHAIN = {"plan.md", "investigation-plan.md", "context.md", "draft.md", "investigation-draft.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "investigation-petitions.md",
-         "secop.md", "interviews.md", "species.md"}  # may ask for fieldwork, never field data. Two of them have an old and a new name
+CHAIN = {"plan.md", "draft.md", "investigation-plan.md", "investigation-draft.md", "context.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "requests.md", "investigation-petitions.md",
+         "secop.md", "interviews.md"}  # may ask for fieldwork, never field data. Two of them have an old and a new name
 TODO = re.compile(r"(?i)(?:^|[^a-z])(?:pendientes?|tareas?|tasks?|to-?do)(?:[^a-z].*)?\.(?:md|txt)$")      # lists of tasks the user keeps by hand
 ASKS = re.compile(r"(?i)\b(?:(?:trabajo|salida|verificaci[oó]n|visita) (?:de|en) (?:campo|terreno)|en (?:campo|terreno)|visita(?:r|s)?|recorrer|recorridos?|a pie|puntos? fijos?|"
                   r"georreferenci\w+|muestreos?|transectos?|conteos?|aforos?|medir|mediciones?|monitoreos?|encuestar|field\s?work|on (?:the ground|foot|site)|site visits?|visit|walk|transects?|measure|count)\b")
@@ -201,36 +201,8 @@ def exif(p):
     return when, lat, lon
 
 
-CLIPS = ("mp4", "mov", "m4v", "3gp", "mts", "avi", "mkv")
-
-
-def is_clip(x):
-    return x.lower().rsplit(".", 1)[-1] in CLIPS
-
-
-def clip(p):
-    """The same for a video. Its clock is in UTC, and marks the beginning or the end of the clip, depending on the phone"""
-    try:
-        t = json.loads(subprocess.run(["ffprobe", "-v", "quiet", "-print_format", "json", "-show_entries", "format_tags", str(p)], capture_output=True, timeout=20).stdout)["format"]["tags"]
-    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired):
-        return None, None, None
-    when = lat = lon = None
-    try:
-        when = dt.datetime.fromisoformat(t["creation_time"].replace("Z", "+00:00")).astimezone(dt.timezone(dt.timedelta(hours=-5))).replace(tzinfo=None, microsecond=0)
-        when = when if when.year > 1990 else None
-    except (KeyError, ValueError):
-        pass
-    g = re.match(r"([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)", t.get("location") or t.get("com.apple.quicktime.location.ISO6709") or "")
-    if g and (float(g[1]) or float(g[2])):
-        lat, lon = float(g[1]), float(g[2])
-    return when, lat, lon
-
-
 def photo_facts(folder, pics):
-    here = [x for x in pics if (is_pic(x) or is_clip(x)) and (folder / x).is_file()]
-    with ThreadPoolExecutor(4) as pool:
-        got = dict(zip(here, pool.map(lambda x: (exif if is_pic(x) else clip)(folder / x), here)))
-    return {x: got.get(x, (None, None, None)) for x in pics if is_pic(x) or is_clip(x)}
+    return {x: exif(folder / x) if (folder / x).is_file() else (None, None, None) for x in pics if is_pic(x)}
 
 
 def track(s):
@@ -264,7 +236,7 @@ def load(folder):
 
 
 def recorded(rec, kind):
-    return {l.split(" ", 2)[2]: l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l)}
+    return {chains.now(l.split(" ", 2)[2]): l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l)}
 
 
 def before(folder, rec):
@@ -495,6 +467,7 @@ def prepare(a):
     folder, work = Path(a.folder).resolve(), Path(a.work).resolve()
     if work == folder or folder in work.parents:
         sys.exit("--work must be outside the investigation folder")
+    chains.rename(folder)
     r = subprocess.run([sys.executable, str(HERE / "folder_tools.py"), "scan", str(folder), "--work", str(work)] + (["--ocr"] if a.ocr else []),
                        capture_output=True, text=True)
     if r.returncode:
@@ -562,7 +535,6 @@ def prepare(a):
         sign += [f"mentions {', '.join(ids[:6])}"] * bool(ids)
         if re.search(r"(?i)notas? de campo|field ?notes?|diario de campo|visita (?:a|al|de campo)|salida de campo|recorrido|bit[aá]cora", s["path"] + " " + t):
             sign.append("reads like fieldwork")
-        sign += [x for x in s.get("notes", []) if "LOOK AT THEM" in x]
         if s["status"] != "ok" or sign:
             print(f"- {star}{s['path']} -> text/{s['id']}.txt" + (f" [{s['status']}]" if s["status"] != "ok" else "") + (f" ({'; '.join(sign)})" if sign else ""))
         else:
@@ -588,20 +560,20 @@ def prepare(a):
                 when, lat, lon = facts.get(x, (None, None, None))
                 n = near((lat, lon)) if lat is not None else None
                 w.writerow([x, "yes" if fresh is None or x in fresh else "", when or "", lat or "", lon or "", n[1] if n else "", round(n[0]) if n else ""])
-                if is_pic(x) or is_clip(x):
+                if is_pic(x):
                     days[str(when.date()) if when else "no date in the file"].append((when, lat, lon, x, n))
         print(f"\nMEDIA ({len(pics)}). Time and GPS as the camera wrote them, one row per file in {work}/photos.csv")
         for k, x in sorted(days.items()):
             gps = [y for y in x if y[1] is not None]
             when = sorted(y[0] for y in x if y[0])
             close = sorted({y[4][1] for y in gps if y[4] and y[4][0] <= FAR})
-            print(f"- {k}: {sum(is_pic(y[3]) for y in x)} photos, {sum(is_clip(y[3]) for y in x)} videos" + (f", {when[0]:%H:%M} to {when[-1]:%H:%M}" if when else "") + f", {len(gps)} with GPS"
+            print(f"- {k}: {len(x)} photos" + (f", {when[0]:%H:%M} to {when[-1]:%H:%M}" if when else "") + f", {len(gps)} with GPS"
                   + (f", near {', '.join(close)}" if close else "") + (f": {'; '.join(y[3] for y in x[:5])}" if not when else ""))
-        rest = [x for x in pics if not is_pic(x) and not is_clip(x)]
+        rest = [x for x in pics if not is_pic(x)]
         if rest:
-            print("- audio and others: " + "; ".join(rest[:20]))
+            print("- audio, video and others: " + "; ".join(rest[:20]))
     bad = [s["path"] for s in src if s["status"] != "ok"] + [f"{x} ({k})" for x, k in m["skipped"]
-           if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "draft of the story", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
+           if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
     if bad:
         print("\nNO TEXT YET (rerun with --ocr or look at the pages): " + "; ".join(bad))
     want, known = requests(folder), recorded(rec, "ask")
@@ -860,14 +832,6 @@ def check(a):
     return 1 if fail else 0
 
 
-def empty_zip(p):
-    try:
-        with zipfile.ZipFile(p) as z:
-            return not any(not n.endswith("/") for n in z.namelist())
-    except (OSError, zipfile.BadZipFile):
-        return False
-
-
 def stamp(a):
     folder = Path(a.folder).resolve()
     m = manifest(a.work)
@@ -876,9 +840,8 @@ def stamp(a):
         sys.exit(f"missing: {REPORT}")
     on_disk = {p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file()}
     known = {s["path"] for s in m["sources"]} | {c for s in m["sources"] for c in s["copies"]} | {x for x, _ in m["skipped"]}
-    known |= {x.split("!/")[0] for x in known} | {x for x in on_disk - known if x.lower().endswith(".zip") and empty_zip(folder / x)}     # a ZIP is known by what it has inside
     shut = tuple(x for x in known if x.endswith("/"))             # node_modules and the like: listed as one entry
-    late = [x for x in on_disk - known if not ours(x) and kind_of(Path(x).name) != "junk" and not x.startswith(shut) and Path(x).name.lower() not in CHAIN and x not in not_sources(folder) and not any(q.startswith(".") for q in Path(x).parts)]
+    late = [x for x in on_disk - known if not ours(x) and kind_of(Path(x).name) != "junk" and not x.startswith(shut) and x.lower() not in CHAIN and x not in not_sources(folder) and not any(q.startswith(".") for q in Path(x).parts)]
     if late:
         sys.exit("these files appeared after prepare; run it again so they are read: " + "; ".join(sorted(late)[:10]))
     out = [f"file {s['sha']} {s['path']}" for s in sources(m)] + [f"media {h} {x}" for x, h in media(folder, m).items()] + \

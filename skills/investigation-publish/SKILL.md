@@ -36,6 +36,7 @@ It says whether the fact-check matches the current draft, lists the verdicts, th
 - **`STALE CHECK`**: the draft or the evidence changed after the check. What changed is unverified; the rest still counts. Go on, and treat it as step 7 says.
 - **The fact-check says *not yet***: still write the package, because the headline, media and structure can be ready while a reply arrives. The status is *not ready*, and section 1 says what is holding it.
 - **`RENAMED`**: the file had its old name, `PUBLISH.md`. It is the same file, so go on with it and tell the user.
+- **`RENAMED: investigation-plan.md -> PLAN.md`** (or `investigation-draft.md -> DRAFT.md`): the file had its old name. It is the same file, so go on with it and tell the user.
 - **`UPDATE`**: `POST.md` exists. Go to step 7.
 
 If the script can't run, make the same comparisons by hand.

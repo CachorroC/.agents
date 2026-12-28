@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import draft_tools as chain
+import chain_files as chains
 import guide_files as guides
 import interview_files as interviews
 import petition_files as petitions
@@ -82,7 +83,7 @@ def answer(fc):
 
 def sources(folder):
     """{path: sha} of everything in the folder that isn't made by the chain"""
-    made = {NAME.lower(), DRAFT.lower(), chain.CONTEXT.lower(), chain.PLAN.lower()}
+    made = {NAME.lower(), chain.CONTEXT.lower()} | chains.NAMES
     return {rel: chain.sha(p) for p, rel in chain.files(folder) if rel.lower() not in made and p.suffix.lower().lstrip(".") not in chain.QUIET}
 
 
@@ -230,6 +231,7 @@ def rename(folder):
 
 def status(folder):
     rename(folder)
+    chains.rename(folder)
     draft, fc = load(folder)
     if draft is None:
         print(f"{DRAFT}: MISSING. Nothing to publish yet; write it first (investigation-draft)")
@@ -264,7 +266,7 @@ def status(folder):
         rest += [f"{p.name} L{n}: {l.strip()[:200]}" for n, l in enumerate((read(p) or "").splitlines(), 1) if re.search(r"\[RESTRINGIDO\]|\[OFF THE RECORD\]", l)]
     print("\n".join("  - " + x for x in rest) or "  - none found by this script; read the guides anyway")
     print("\n".join(petitions.summary(folder)) or "PETITIONS.md: none")
-    print("\n".join(guides.summary(folder)) or "FIELDWORK.md, SECOP.md, DATA.md, SPECIES.md: none")
+    print("\n".join(guides.summary(folder)) or "FIELDWORK.md, SECOP.md, DATA.md: none")
     med = [x for x in sources(folder) if is_media(x)]
     print(f"MEDIA: {len(med)}. Open each one before describing it")
     if med and not importlib.util.find_spec("PIL"):

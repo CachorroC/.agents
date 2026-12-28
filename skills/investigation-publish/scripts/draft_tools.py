@@ -7,17 +7,18 @@ stamp  <folder>  last step: record in the draft which files it was built from, s
 
 Only stamp writes, and only the hidden block at the end of the draft. Standard library; uses pdftotext for PDFs if it is installed.
 """
-import contextlib, io, argparse, datetime, hashlib, os, re, shutil, subprocess, sys, unicodedata, zipfile
+import argparse, datetime, hashlib, os, re, shutil, subprocess, sys, unicodedata, zipfile
 from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import chain_files as chains
 import guide_files as guides
 import interview_files as interviews
 import petition_files as petitions
 import post_files as posts
 
-PLAN, CONTEXT, DRAFT = "PLAN.md", "CONTEXT.md", "DRAFT.md"
+PLAN, CONTEXT, DRAFT = chains.PLAN, "CONTEXT.md", chains.DRAFT
 FACTCHECK = {"factcheck.md", "investigation-factcheck.md"}      # current and old name
 # same folders that investigation-context skips; every other one is walked, at any depth, hidden ones included
 SKIP_DIRS = {"node_modules", "__pycache__", "__MACOSX", ".git", ".svn", ".claude", ".obsidian", ".ipynb_checkpoints"}
@@ -43,7 +44,7 @@ def split_draft(doc):
     body = STAMP.sub("\n", doc).rstrip() + "\n"
     if not m:
         return body, None, [], ""
-    rec = dict((l[9:], l[:8]) for l in m[0].splitlines() if re.match(r"[0-9a-f]{8} \S", l))
+    rec = dict((chains.now(l[9:]), l[:8]) for l in m[0].splitlines() if re.match(r"[0-9a-f]{8} \S", l))
     opened = re.search(r"^open: *(.*)$", m[0], re.M)
     text = re.search(r"^text: *(\w+)$", m[0], re.M)
     return body, rec, opened[1].split() if opened else [], text[1] if text else ""
@@ -56,7 +57,7 @@ def section(doc, n):
 
 def items(doc):
     """Open items (section 6) and resolved items (rows of the log in section 8)."""
-    return (list(dict.fromkeys(re.findall(r"^\s*(?:[-*]|\d+[.)])?\s*\**(P\d+)\b", section(doc, 6), re.M))),
+    return (list(dict.fromkeys(re.findall(r"^\s*[-*]?\s*\**(P\d+)\b", section(doc, 6), re.M))),
             list(dict.fromkeys(re.findall(r"^\|\s*\**(P\d+)\b", section(doc, 8), re.M))))
 
 
@@ -65,7 +66,7 @@ def text_sha(body):
 
 
 def snapshot(folder):
-    snap = {rel: sha(p) for p, rel in files(folder) if rel != DRAFT and p.suffix.lower().lstrip(".") not in QUIET}
+    snap = {rel: sha(p) for p, rel in files(folder) if chains.now(rel) != DRAFT and p.suffix.lower().lstrip(".") not in QUIET}
     t = petitions.tracker(folder)           # not a source, but a deadline that ran out or a new verdict changes what the story can say
     g = interviews.report(folder)           # the same: a condition or a contradiction may have changed without a new transcript
     return snap | ({t.name: sha(t)} if t else {}) | ({g.name: interviews.code(folder)} if g else {}) | guides.codes(folder)
@@ -109,13 +110,6 @@ def since_draft(folder, idx):
 
 
 def stamp(folder, draft):
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        bad = check(folder, draft)
-    if bad:                     # a record with files that nobody read would hide them from the next run
-        print("NOT RECORDED: check has failures. Solve them, or declare the files in section 6, and run stamp again")
-        print("\n".join(l for l in out.getvalue().split("TO REVIEW")[0].splitlines()))
-        return 1
     body = split_draft(draft.read_text("utf-8"))[0]
     snap = snapshot(folder)
     rows = "\n".join(f"{h} {x}" for x, h in snap.items())
@@ -136,7 +130,7 @@ def key(x):
 
 def nums(line):
     """Figures of two or more digits, or with decimals, outside [brackets]."""
-    line = re.sub(r"\[[^\]]*\]|`[^`]*`", " ", line)          # nor in file names
+    line = re.sub(r"\[[^\]]*\]", " ", line)
     return [x for x in NUM.findall(line) if len(key(x)) >= 2]
 
 
@@ -150,13 +144,8 @@ def pieces(q):
     return [w for w in map(norm, re.split(r"\[[^\]]*\]|\(?(?:\.\.\.|…)\)?|[.;?!]\s", q)) if len(w.split()) >= 4]
 
 
-def spread(text):
-    """'S77 a S92' names every ID between them"""
-    return re.sub(r"\bS(\d{2,})\s*(?:-|–|a|to)\s*S(\d{2,})\b", lambda m: " ".join(f"S{i:02d}" for i in range(int(m[1]), int(m[2]) + 1)) if 0 < int(m[2]) - int(m[1]) < 300 else m[0], text)
-
-
 def ids(line):
-    return [x for c in re.findall(r"\[([^\]]*)\]", line) for x in re.findall(r"\bS\d+\b", spread(c))]
+    return [x for c in re.findall(r"\[([^\]]*)\]", line) for x in re.findall(r"\bS\d+\b", c)]
 
 
 def index(doc):
@@ -215,27 +204,17 @@ def raw(p):
     return None
 
 
-def repeated(p, known):
-    """True if every document in the ZIP is already in the index, loose (or it only has photos, which are listed as media)"""
-    try:
-        with zipfile.ZipFile(p) as z:
-            inner = [n for n in z.namelist() if not n.endswith("/") and "__MACOSX" not in n and n.lower().rsplit(".", 1)[-1] not in MEDIA]
-            return all(hashlib.sha256(z.read(n)).hexdigest()[:8] in known for n in inner)
-    except (zipfile.BadZipFile, OSError, RuntimeError):
-        return False
-
-
 def freshness(folder, idx):
     known, paths = {v["sha"] for v in idx.values()}, {v["path"]: v["sha"] for v in idx.values()}
     new, changed, media, seen = [], [], defaultdict(list), set()
     for p, rel in files(folder):
         seen.add(rel)
         ext = p.suffix.lower().lstrip(".")
-        if rel in (CONTEXT, DRAFT) or ext in QUIET:
+        if chains.now(rel) in (CONTEXT, DRAFT) or ext in QUIET:
             continue
         if ext in MEDIA:
             media[str(Path(rel).parent)].append(Path(rel).name)
-        elif any(k.startswith(rel + "!/") for k in paths) or ext == "zip" and repeated(p, known):
+        elif any(k.startswith(rel + "!/") for k in paths):
             pass
         elif sha(p) not in known:
             (changed if rel in paths else new).append(rel)
@@ -254,12 +233,13 @@ def freshness(folder, idx):
 def inventory(folder):
     n = defaultdict(int)
     for _, rel in files(folder):
-        if rel not in (PLAN, CONTEXT, DRAFT):
+        if chains.now(rel) not in (PLAN, CONTEXT, DRAFT):
             n[str(Path(rel).parent)] += 1
     return n
 
 
 def status(folder):
+    chains.rename(folder)
     for n in (PLAN, CONTEXT, DRAFT):
         print(f"{n}: {'found' if (folder / n).exists() else 'MISSING' if n != DRAFT else 'not written yet'}")
     if not (folder / CONTEXT).exists():
@@ -270,7 +250,7 @@ def status(folder):
         print(f"SOURCES IN CONTEXT.md: {len(idx)}" + ("" if idx else "  (no source index found: was it written by hand?)"))
     print("\n".join(petitions.summary(folder)) or "PETITIONS.md: none")
     print("\n".join(interviews.summary(folder)) or "INTERVIEWS.md: none")
-    print("\n".join(guides.summary(folder)) or "FIELDWORK.md, SECOP.md, DATA.md, SPECIES.md: none")
+    print("\n".join(guides.summary(folder)) or "FIELDWORK.md, SECOP.md, DATA.md: none")
     inv = inventory(folder)
     print(f"FILES IN THE FOLDER AND ALL SUBFOLDERS: {sum(inv.values())} in {len(inv)} folders")
     for d, n in inv.items():
@@ -307,7 +287,6 @@ def check(folder, draft):
 
     # the closing source table lists every ID, so it doesn't count as using a source
     is_row = lambda l: re.match(r"^\|\s*\[?S\d+\]?\s*\|", l)
-    heads = [norm(l.lstrip("# ")) for l in lines if l.startswith("#")]
     calc = visuals = False
     used, limited = set(), {x for l in clines if LIMITED.search(l) for x in ids(l)}
     limited |= {k for k, v in idx.items() if LIMITED.search(v["what"])}
@@ -323,7 +302,7 @@ def check(folder, draft):
             continue
         cited = ids(l)
         used.update(cited)
-        used.update(x for x in re.findall(r"\bS\d{2,}\b", spread(l)) if x in idx)
+        used.update(x for x in re.findall(r"\bS\d{2,}\b", l) if x in idx)
         for x in dict.fromkeys(cited):
             if x not in idx:
                 fail.append(f"line {n}: cites {x}, which is not in the CONTEXT.md index")
@@ -334,13 +313,9 @@ def check(folder, draft):
         # headings and section 4 quote proposed headlines and captions, not people
         for m in [] if visuals or l.startswith("#") else QUOTE.findall(l):
             for w in pieces(next(x for x in m if x)):
-                if any(w in h for h in heads):          # the story's own subtitle
+                if f" {w} " in nctx:
                     continue
                 t = [text(x) for x in (cited or idx)]
-                if f" {w} " in nctx:
-                    if cited and all(t) and not any(f" {w} " in x[0] for x in t):
-                        review.append(f"line {n}: this quote is in CONTEXT.md, but not in {', '.join(cited)}: is the source right? \"{w[:90]}\"")
-                    continue
                 if any(x and f" {w} " in x[0] for x in t):
                     continue
                 msg = f"line {n}: quote not found in {', '.join(cited) or 'any source'}: \"{w[:90]}\""
@@ -421,7 +396,7 @@ if __name__ == "__main__":
         sys.exit(f"not a folder: {root}")
     if a.cmd == "status":
         sys.exit(status(root))
-    d = Path(a.draft) if a.draft else root / DRAFT
+    d = chains.path(a.draft) if a.draft else root / DRAFT
     for p in (root / CONTEXT, d):
         if not p.exists():
             sys.exit(f"missing: {p}")

@@ -36,6 +36,7 @@ It walks every subfolder, ZIP file and email attachment, extracts the text to `<
 
 - **`first run`**: steps 2 to 6.
 - **`update`**: step 7, even if the user only said to run the skill.
+- **`RENAMED: investigation-plan.md -> PLAN.md`** (or `investigation-draft.md -> DRAFT.md`): the file had its old name. It is the same file, so go on with it and tell the user.
 
 Then read `PLAN.md` whole (question, scope, field verification, gotchas, maps and visuals that need field data), and `CONTEXT.md`, `DRAFT.md`, `FACTCHECK.md`, `PETITIONS.md`, `SECOP.md`, `SPECIES.md`, `INTERVIEWS.md` and `DATA.md` if they exist, for what they still ask to be verified on site. None of them is evidence of what is there. `POST.md`, if it exists, is made from the draft by `investigation-publish`: the script skips it, and nothing in it is evidence. In `DATA.md`, kept by `investigation-data`, sections 5 and 7 have the doubts and gaps of the tables, and section 3 says what each column measures: a visit can check some of the rows of a table on the ground, if the codes and units allow the comparison. What it makes in `data/` isn't a source; the raw table is. Read the notes in full. Look at the images of handwritten sheets, and use the transcript of the audios. If there is no plan, ask what the visits must establish; without that, a sheet is only a form.
 

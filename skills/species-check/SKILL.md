@@ -31,6 +31,7 @@ python3 <skill-dir>/scripts/species_tools.py prepare "<folder>" --work "<temp-di
 It walks every subfolder, ZIP file and attachment, extracts the text to `<temp-dir>/text/`, and prints the scientific names it recognises in each file.
 
 - **`MODE: update`**: SPECIES.md exists. Go to step 6, even if the user only said to run the skill.
+- **`RENAMED: investigation-plan.md -> PLAN.md`** (or `investigation-draft.md -> DRAFT.md`): the file had its old name. It is the same file, so go on with it and tell the user.
 - **No text** (scans): rerun with `--ocr`, and check the names against the page image. OCR breaks Latin.
 - **The user pasted the list, or named one plant**: use that. If the folder has nothing else, the list is the source: `user's list, <date>`.
 

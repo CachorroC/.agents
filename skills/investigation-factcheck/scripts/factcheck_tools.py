@@ -15,14 +15,15 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import chain_files as chains
 import post_files as posts
 import guide_files as guides
 import interview_files as interviews
 import petition_files as petitions
 
-PLAN, CONTEXT, DRAFT, REPORT = "PLAN.md", "CONTEXT.md", "DRAFT.md", "FACTCHECK.md"
+PLAN, CONTEXT, DRAFT, REPORT = chains.PLAN, "CONTEXT.md", chains.DRAFT, "FACTCHECK.md"
 OLD_REPORT = "investigation-factcheck.md"      # its name before; prepare renames it
-NOT_EVIDENCE = {PLAN.lower(), "investigation-plan.md", CONTEXT.lower(), DRAFT.lower(), "investigation-draft.md", REPORT.lower(), OLD_REPORT} | petitions.TRACKERS
+NOT_EVIDENCE = {CONTEXT.lower(), REPORT.lower(), OLD_REPORT} | petitions.TRACKERS     # at any depth; the plan and the draft, only in the root
 VERDICTS = {"supported": "supported", "respaldada": "supported", "respaldado": "supported",
             "weak": "weak", "débil": "weak", "debil": "weak",
             "contradicted": "contradicted", "contradicha": "contradicted", "contradicho": "contradicted",
@@ -55,8 +56,7 @@ def key(x):
 
 def nums(s):
     """Figures of two or more digits, or with decimals, outside [brackets]."""
-    s = re.sub(r"\[[^\]]*\]|\bS\d{2,}\b|\bpp?\.\s*\d{1,3}\b(?:\s*(?:[-–,]|y|and)\s*\d{1,3}\b)*", " ", s)       # IDs and page numbers aren't figures
-    return [x for x in NUM.findall(s) if len(key(x)) >= 2]
+    return [x for x in NUM.findall(re.sub(r"\[[^\]]*\]", " ", s)) if len(key(x)) >= 2]
 
 
 def figures(t):
@@ -81,7 +81,7 @@ def section(doc, n):
 
 
 def draft_text(folder, name=None):
-    return DRAFT_RECORD.sub("\n", (Path(name) if name else folder / DRAFT).read_text("utf-8-sig")).rstrip() + "\n"
+    return DRAFT_RECORD.sub("\n", (chains.path(name) if name else folder / DRAFT).read_text("utf-8-sig")).rstrip() + "\n"
 
 
 def units(doc):
@@ -158,7 +158,7 @@ def manifest(work):
 
 
 def evidence(s):
-    return not s.get("draft") and Path(s["path"]).name.lower() not in NOT_EVIDENCE
+    return not s.get("draft") and Path(s["path"]).name.lower() not in NOT_EVIDENCE and s["path"].lower() not in chains.NAMES
 
 
 def source_text(work, s):
@@ -260,7 +260,8 @@ def prepare(a):
     folder, work = Path(a.folder).resolve(), Path(a.work).resolve()
     if work == folder or folder in work.parents:
         sys.exit("--work must be outside the investigation folder")
-    dpath = Path(a.draft) if a.draft else folder / DRAFT
+    chains.rename(folder)
+    dpath = chains.path(a.draft) if a.draft else folder / DRAFT
     if not dpath.exists():
         sys.exit(f"missing: {dpath}. Nothing to check; write it first (investigation-draft), or pass --draft")
     if (folder / OLD_REPORT).exists():
@@ -295,10 +296,9 @@ def prepare(a):
     print(f"EVIDENCE: {len(ev)} files, text in {work}/text/S##.txt" + ("" if (folder / CONTEXT).exists() else ". No CONTEXT.md: these IDs may not match the draft's citations; check the draft's source table"))
     for s in ev:
         note = "" if s["status"] == "ok" else f"  <- {s['status'].upper()}: look at the original yourself"
-        note += "".join(f"  <- {x}" for x in s.get("notes", []) if "LOOK AT THEM" in x)
         print(f"  {s['id']} {s['path']}" + (f" ({s['change']} since CONTEXT.md)" if s["change"] != "unchanged" and (folder / CONTEXT).exists() else "") + note)
     print("NOT EVIDENCE (generated or planning files): " + (", ".join(f"{s['id']} {s['path']}" for s in src.values() if not evidence(s)) or "none"))
-    out = [f"{k}: {x}" for x, k in m["skipped"] if k not in ("binary", "lockfile", "software folder", "existing CONTEXT.md", "fact-check report", "petitions tracker", "petition not filed yet", "copy of an annex", interviews.KIND, guides.KIND, posts.KIND, "draft of the story")]
+    out = [f"{k}: {x}" for x, k in m["skipped"] if k not in ("binary", "lockfile", "software folder", "existing CONTEXT.md", "fact-check report", "petitions tracker", "petition not filed yet", "copy of an annex", interviews.KIND, guides.KIND, posts.KIND)]
     if out:
         print("NOT READ BY THIS SCRIPT:\n" + "\n".join("  " + x for x in out))
     for x in petitions.summary(folder) + interviews.summary(folder) + guides.summary(folder):
@@ -509,7 +509,6 @@ def check(a):
     for n in sorted(idle & set(sent)):
         if any(nums(s) or NAME.search(re.sub(r"\(heading\)", "", s)) for s in sent[n]):
             review.append(f"line {n} is listed as having no claims, but it has figures or names: {sent[n][0][:110]}")
-    loose = []
     for n, ss in sent.items():
         if not by_line[n]:
             if n in idle:
@@ -521,9 +520,7 @@ def check(a):
         if miss:
             fail.append(f"line {n}: figures in the draft that no claim covers: {', '.join(dict.fromkeys(miss))}")
         if len(by_line[n]) < len(ss):
-            loose.append(f"{n} ({len(ss)}/{len(by_line[n])})")
-    if loose:
-        review.append("lines with more sentences than claims (sentences/claims), in case one was skipped: " + ", ".join(loose))
+            review.append(f"line {n}: {len(ss)} sentences, {len(by_line[n])} claims")
 
     ghost = sorted({x for n in (1, 2, 3) for x in re.findall(r"\bC\d{2,}\b", section(rep, n))} - seen)
     if ghost:

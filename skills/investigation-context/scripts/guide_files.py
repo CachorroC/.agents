@@ -1,7 +1,7 @@
-"""How the investigation skills read FIELDWORK.md (kept by investigation-fieldwork), SECOP.md (kept by investigation-secop), DATA.md (kept by investigation-data) and SPECIES.md (kept by species-check). Standard library only.
+"""How the investigation skills read FIELDWORK.md (kept by investigation-fieldwork), SECOP.md (kept by investigation-secop) and DATA.md (kept by investigation-data). Standard library only.
 The same file is in investigation-context, investigation-draft and investigation-factcheck.
 
-They are made from files that are in the folder: field notes and photos, contract documents and the copies in secop/, raw tables, plant lists and the copies in species/. They are guides to those files, never one more source.
+They are made from files that are in the folder: field notes and photos, contract documents and the copies in secop/, raw tables. They are guides to those files, never one more source.
 fieldwork/data/*.csv are the tables of FIELDWORK.md: useful to calculate, but the same evidence as the notes.
 What investigation-data makes in data/ (clean tables, recipes, logs, figures) isn't a source either. data/extracted/ is: it holds exact copies of tables of a PDF or an image, and is the same evidence as that document.
 """
@@ -9,9 +9,9 @@ import hashlib, re
 from pathlib import Path
 
 KIND = "guide made from other sources"
-GUIDES = {"FIELDWORK.md": (1, 2, 3, 5, 8), "SECOP.md": (1, 2, 3, 5, 9), "DATA.md": (1, 2, 3, 4, 5, 6, 7, 8), "SPECIES.md": (1, 2, 3, 6, 7)}          # name -> sections it always has
-SAY = {"FIELDWORK.md": "values, visits or pending fieldwork", "SECOP.md": "contracts, values or gaps of the trail", "DATA.md": "figures, meanings of columns or decisions about the data", "SPECIES.md": "names, origin or invasive status of the plants"}
-RECORD = re.compile(r"\n*<!-- (?:investigation-(?:fieldwork|secop|data)|species-check) record\b.*?-->\s*", re.S)
+GUIDES = {"FIELDWORK.md": (1, 2, 3, 5, 8), "SECOP.md": (1, 2, 3, 5, 9), "DATA.md": (1, 2, 3, 4, 5, 6, 7, 8)}          # name -> sections it always has
+SAY = {"FIELDWORK.md": "values, visits or pending fieldwork", "SECOP.md": "contracts, values or gaps of the trail", "DATA.md": "figures, meanings of columns or decisions about the data"}
+RECORD = re.compile(r"\n*<!-- investigation-(?:fieldwork|secop|data) record\b.*?-->\s*", re.S)
 DATA = tuple(f"fieldwork/data/{x}.csv" for x in ("visits", "records", "photos"))
 MADE = re.compile(r"data/(?:(?:clean|log)/D\d{2,}-[^/]+\.csv|log/written\.csv|recipes/(?:D\d{2,}-[^/]+|figures|datakit)\.py|figures\.csv)")      # the names investigation-data gives
 
@@ -100,9 +100,6 @@ def summary(folder):
                 out.append(f"  - {j[0]} {j[1]} | it changes: {j[3]} | {j[4]}")
             for x in re.findall(r"^\s*[-*] \[ \] (.+)$", section(t, 7), re.M):
                 out.append(f"  - still missing: {x[:160]}")
-        elif name == "SPECIES.md":
-            for s in rows(section(t, 2), r"SP\d{2,}", 8):
-                out.append(f"  - {s[0]} {s[1]} | {s[2]} | origin: {s[4]} | area: {s[5]} | invasive: {s[6]} | {s[7]}")
         else:
             for k in rows(section(t, 2), r"K\d{2,}", 11):
                 out.append(f"  - {k[0]} {k[1]} | {k[2]} | {k[3]} | {k[5]} | signed {k[6]} | {k[7]} -> {k[8]} | {k[10]}")
