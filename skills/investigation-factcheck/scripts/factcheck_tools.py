@@ -55,7 +55,8 @@ def key(x):
 
 def nums(s):
     """Figures of two or more digits, or with decimals, outside [brackets]."""
-    return [x for x in NUM.findall(re.sub(r"\[[^\]]*\]", " ", s)) if len(key(x)) >= 2]
+    s = re.sub(r"\[[^\]]*\]|\bS\d{2,}\b|\bpp?\.\s*\d{1,3}\b(?:\s*(?:[-–,]|y|and)\s*\d{1,3}\b)*", " ", s)       # IDs and page numbers aren't figures
+    return [x for x in NUM.findall(s) if len(key(x)) >= 2]
 
 
 def figures(t):
@@ -508,6 +509,7 @@ def check(a):
     for n in sorted(idle & set(sent)):
         if any(nums(s) or NAME.search(re.sub(r"\(heading\)", "", s)) for s in sent[n]):
             review.append(f"line {n} is listed as having no claims, but it has figures or names: {sent[n][0][:110]}")
+    loose = []
     for n, ss in sent.items():
         if not by_line[n]:
             if n in idle:
@@ -519,7 +521,9 @@ def check(a):
         if miss:
             fail.append(f"line {n}: figures in the draft that no claim covers: {', '.join(dict.fromkeys(miss))}")
         if len(by_line[n]) < len(ss):
-            review.append(f"line {n}: {len(ss)} sentences, {len(by_line[n])} claims")
+            loose.append(f"{n} ({len(ss)}/{len(by_line[n])})")
+    if loose:
+        review.append("lines with more sentences than claims (sentences/claims), in case one was skipped: " + ", ".join(loose))
 
     ghost = sorted({x for n in (1, 2, 3) for x in re.findall(r"\bC\d{2,}\b", section(rep, n))} - seen)
     if ghost:

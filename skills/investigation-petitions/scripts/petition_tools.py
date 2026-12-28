@@ -85,6 +85,12 @@ def add_days(start, n):
     return d, skipped
 
 
+def follow_up(received, due=None):
+    """Documents petitions only: when to claim an answer. A courtesy of 15 business days; the legal term is still 10."""
+    d = add_days(received, TERMS["general"])[0]
+    return max(d, due) if due else d
+
+
 def between(a, b):
     """Business days left from a (exclusive) to b (inclusive)"""
     n, d = 0, a
@@ -241,10 +247,12 @@ def clock(doc, today):
             continue
         st, due = word(p[6], STATUS), day(p[5])
         if st in ("term", "overdue") and due:
+            got = day(p[3])
+            wait = f"; follow up after {follow_up(got, due)}" if got and word(p[4], TERMS) == TERMS["documents"] else ""
             if due < today:
-                out.append(("OVERDUE", f"{p[0]} {p[1]}: due {due}, {between(due, today)} business days ago" + ("" if st == "overdue" else f". Its status still says '{p[6]}'")))
+                out.append(("OVERDUE", f"{p[0]} {p[1]}: due {due}, {between(due, today)} business days ago{wait}" + ("" if st == "overdue" else f". Its status still says '{p[6]}'")))
             else:
-                out.append(("RUNNING", f"{p[0]} {p[1]}: due {due}, {between(today, due)} business days left" + ("" if st == "term" else f". Its status says '{p[6]}'")))
+                out.append(("RUNNING", f"{p[0]} {p[1]}: due {due}, {between(today, due)} business days left{wait}" + ("" if st == "term" else f". Its status says '{p[6]}'")))
         elif st in ("term", "overdue"):
             out.append(("NO DATE", f"{p[0]} {p[1]}: no due date, confirm when it was received"))
     for l in section(doc, 1).splitlines() + [x for x in section(doc, 4).splitlines() if re.search(r"(?i)file by|radicar antes|a más tardar", x)]:
@@ -405,8 +413,13 @@ def docx(a):
                 print(f"  ANNEX MISSING: {x}")
         done.append(d)
         label = "Documento" if es else "Document"
-        head = re.search(rf"^### {d['id']}\b.*\n(?:- (?:Documento|Document): .*\n)?", raw, re.M)
-        raw = raw[:head.start()] + head[0].splitlines()[0] + f"\n- {label}: `{path}`\n" + raw[head.end():]
+        where, clash = word_file.portal(d)
+        if clash:
+            print(f"  WHICH ENTITY? {d['id']}: {clash}. Correct the draft")
+        print(f"  file {d['id']} in Bogotá te escucha as: {where['name']}" if where else f"  {d['id']}: {d['entity']} ISN'T IN BOGOTÁ TE ESCUCHA. See section 2 of references/bogota-te-escucha.md")
+        portal = f"- {'Radicar en' if es else 'File at'}: Bogotá te escucha, {where['name']}\n" if where else ""
+        head = re.search(rf"^### {d['id']}\b.*\n(?:- (?:Documento|Document): .*\n)?(?:- (?:Radicar en|File at): Bogotá te escucha, .*\n)?", raw, re.M)
+        raw = raw[:head.start()] + head[0].splitlines()[0] + f"\n- {label}: `{path}`\n{portal}" + raw[head.end():]
     (folder / REPORT).write_text(raw, "utf-8")
     if blind:
         print("NOT COMPARED, because they have no text (they could be the same petition): " + "; ".join(blind))
@@ -421,6 +434,8 @@ def deadline(a):
     d, skipped = add_days(a.start, n)
     print(f"{d} ({n} business days from {a.start}" + (f", a non-business day, so counted from the next one" if not business(a.start) else "") + ")"
           + (". Holidays skipped: " + ", ".join(map(str, skipped)) if skipped else ""))
+    if not a.days and n == TERMS["documents"]:
+        print(f"Follow up after: {follow_up(a.start)} ({TERMS['general']} business days; a courtesy, the legal term is the date above)")
     if not a.days:
         print(f"If the entity extends it, at most: {add_days(a.start, 2 * n)[0]}")
     return 0
@@ -543,6 +558,8 @@ def check(a):
         if len(norm(z).split()) >= 3 and not any(all(b in f for b in bits) for f in flat.values()):
             (look if blind else fail).append(f"section 4 quotes something that isn't in any file: “{z[:80]}”")
     for x in word_file.drafts(section(doc, 4)):
+        if word_file.portal(x)[1]:
+            fail.append(f"{x['id']}: {word_file.portal(x)[1]}")
         body = re.search(rf"^### {x['id']}\b.*?(?=^###? |\Z)", section(doc, 4), re.M | re.S)[0]
         where = re.search(r"^- Document(?:o)?: `([^`]+)`", body, re.M)
         if not where:

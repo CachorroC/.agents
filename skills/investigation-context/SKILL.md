@@ -109,7 +109,7 @@ If `DATA.md` exists, its figures come first, and only what it lacks is calculate
 - **Quote exactly**, in quotation marks and in the original language, only where the wording matters. Everything else is paraphrase.
 - **Mark computed values** with the method: `[calc: mean of dbo_mg_l, 2024, n=48, excludes 3 "ND"] [S07]`.
 - **Conflicts:** give the most recently modified file's version as the working one, then record the other version, both sources and the difference in the conflicts section. A modified date can just mean the file was downloaded or copied again. When a document's own date or authority points the other way, say so, so the journalist can decide.
-- **Missing data** is written as missing. Never fill a gap with outside knowledge or a plausible guess.
+- **Missing data** is written as missing. Never fill a gap with outside knowledge or a plausible guess, don't invent anything, only extract real data from the files available.
 - **Drafts:** use the final version and mark earlier ones as superseded in the index. If a draft holds a relevant fact the final version dropped, record that under conflicts, since a deletion can be a lead.
 
 ### Protect sources

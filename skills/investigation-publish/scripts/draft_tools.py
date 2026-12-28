@@ -7,7 +7,7 @@ stamp  <folder>  last step: record in the draft which files it was built from, s
 
 Only stamp writes, and only the hidden block at the end of the draft. Standard library; uses pdftotext for PDFs if it is installed.
 """
-import argparse, datetime, hashlib, os, re, shutil, subprocess, sys, unicodedata, zipfile
+import contextlib, io, argparse, datetime, hashlib, os, re, shutil, subprocess, sys, unicodedata, zipfile
 from collections import defaultdict
 from pathlib import Path
 
@@ -56,7 +56,7 @@ def section(doc, n):
 
 def items(doc):
     """Open items (section 6) and resolved items (rows of the log in section 8)."""
-    return (list(dict.fromkeys(re.findall(r"^\s*[-*]?\s*\**(P\d+)\b", section(doc, 6), re.M))),
+    return (list(dict.fromkeys(re.findall(r"^\s*(?:[-*]|\d+[.)])?\s*\**(P\d+)\b", section(doc, 6), re.M))),
             list(dict.fromkeys(re.findall(r"^\|\s*\**(P\d+)\b", section(doc, 8), re.M))))
 
 
@@ -109,6 +109,13 @@ def since_draft(folder, idx):
 
 
 def stamp(folder, draft):
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        bad = check(folder, draft)
+    if bad:                     # a record with files that nobody read would hide them from the next run
+        print("NOT RECORDED: check has failures. Solve them, or declare the files in section 6, and run stamp again")
+        print("\n".join(l for l in out.getvalue().split("TO REVIEW")[0].splitlines()))
+        return 1
     body = split_draft(draft.read_text("utf-8"))[0]
     snap = snapshot(folder)
     rows = "\n".join(f"{h} {x}" for x, h in snap.items())
@@ -129,7 +136,7 @@ def key(x):
 
 def nums(line):
     """Figures of two or more digits, or with decimals, outside [brackets]."""
-    line = re.sub(r"\[[^\]]*\]", " ", line)
+    line = re.sub(r"\[[^\]]*\]|`[^`]*`", " ", line)          # nor in file names
     return [x for x in NUM.findall(line) if len(key(x)) >= 2]
 
 
@@ -143,8 +150,13 @@ def pieces(q):
     return [w for w in map(norm, re.split(r"\[[^\]]*\]|\(?(?:\.\.\.|…)\)?|[.;?!]\s", q)) if len(w.split()) >= 4]
 
 
+def spread(text):
+    """'S77 a S92' names every ID between them"""
+    return re.sub(r"\bS(\d{2,})\s*(?:-|–|a|to)\s*S(\d{2,})\b", lambda m: " ".join(f"S{i:02d}" for i in range(int(m[1]), int(m[2]) + 1)) if 0 < int(m[2]) - int(m[1]) < 300 else m[0], text)
+
+
 def ids(line):
-    return [x for c in re.findall(r"\[([^\]]*)\]", line) for x in re.findall(r"\bS\d+\b", c)]
+    return [x for c in re.findall(r"\[([^\]]*)\]", line) for x in re.findall(r"\bS\d+\b", spread(c))]
 
 
 def index(doc):
@@ -203,6 +215,16 @@ def raw(p):
     return None
 
 
+def repeated(p, known):
+    """True if every document in the ZIP is already in the index, loose (or it only has photos, which are listed as media)"""
+    try:
+        with zipfile.ZipFile(p) as z:
+            inner = [n for n in z.namelist() if not n.endswith("/") and "__MACOSX" not in n and n.lower().rsplit(".", 1)[-1] not in MEDIA]
+            return all(hashlib.sha256(z.read(n)).hexdigest()[:8] in known for n in inner)
+    except (zipfile.BadZipFile, OSError, RuntimeError):
+        return False
+
+
 def freshness(folder, idx):
     known, paths = {v["sha"] for v in idx.values()}, {v["path"]: v["sha"] for v in idx.values()}
     new, changed, media, seen = [], [], defaultdict(list), set()
@@ -213,7 +235,7 @@ def freshness(folder, idx):
             continue
         if ext in MEDIA:
             media[str(Path(rel).parent)].append(Path(rel).name)
-        elif any(k.startswith(rel + "!/") for k in paths):
+        elif any(k.startswith(rel + "!/") for k in paths) or ext == "zip" and repeated(p, known):
             pass
         elif sha(p) not in known:
             (changed if rel in paths else new).append(rel)
@@ -285,6 +307,7 @@ def check(folder, draft):
 
     # the closing source table lists every ID, so it doesn't count as using a source
     is_row = lambda l: re.match(r"^\|\s*\[?S\d+\]?\s*\|", l)
+    heads = [norm(l.lstrip("# ")) for l in lines if l.startswith("#")]
     calc = visuals = False
     used, limited = set(), {x for l in clines if LIMITED.search(l) for x in ids(l)}
     limited |= {k for k, v in idx.items() if LIMITED.search(v["what"])}
@@ -300,7 +323,7 @@ def check(folder, draft):
             continue
         cited = ids(l)
         used.update(cited)
-        used.update(x for x in re.findall(r"\bS\d{2,}\b", l) if x in idx)
+        used.update(x for x in re.findall(r"\bS\d{2,}\b", spread(l)) if x in idx)
         for x in dict.fromkeys(cited):
             if x not in idx:
                 fail.append(f"line {n}: cites {x}, which is not in the CONTEXT.md index")
@@ -311,9 +334,13 @@ def check(folder, draft):
         # headings and section 4 quote proposed headlines and captions, not people
         for m in [] if visuals or l.startswith("#") else QUOTE.findall(l):
             for w in pieces(next(x for x in m if x)):
-                if f" {w} " in nctx:
+                if any(w in h for h in heads):          # the story's own subtitle
                     continue
                 t = [text(x) for x in (cited or idx)]
+                if f" {w} " in nctx:
+                    if cited and all(t) and not any(f" {w} " in x[0] for x in t):
+                        review.append(f"line {n}: this quote is in CONTEXT.md, but not in {', '.join(cited)}: is the source right? \"{w[:90]}\"")
+                    continue
                 if any(x and f" {w} " in x[0] for x in t):
                     continue
                 msg = f"line {n}: quote not found in {', '.join(cited) or 'any source'}: \"{w[:90]}\""

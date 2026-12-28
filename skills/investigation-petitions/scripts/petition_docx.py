@@ -9,6 +9,7 @@ TEMPLATE = Path(__file__).resolve().parent.parent / "assets" / "plantilla-derech
 MONTHS = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
 FIELDS = {"entidad": "entity", "ref": "ref", "introducción": "intro", "título": "title", "petición": "body", "fundamentos": "law", "anexos": "annexes"}
 FIELD = re.compile(r"^\*\*(Entidad|Ref|Introducción|Título|Petición|Fundamentos|Anexos):\*\*[ \t]*(.*)$", re.I)
+DIRECTORY = Path(__file__).resolve().parent.parent / "references" / "bogota-te-escucha.md"
 CLAUSE = "hago uso de mi derecho fundamental de petición"
 STOP = set("de del la las los el y e a s p sa sas esp bogota d c dc distrito capital colombia".split())
 
@@ -40,8 +41,53 @@ def drafts(section):
     return out
 
 
+def core(s):
+    """The words that tell one entity from another, in order and with a space at each end. Not STOP: here "Bogotá" and "Capital" do count"""
+    s = re.split(r"\s-|\(", s)[0]
+    return " " + " ".join(w for w in norm(s).split() if w not in LINKS) + " "
+
+
+LINKS = set("de del la las los el y e a s p sa sas eps esp ese d c dc eaab".split())
+_directory = None
+
+
+def directory():
+    """[{name, short, keys}] of the entities in Bogotá te escucha, from the first table of references/bogota-te-escucha.md"""
+    global _directory
+    if _directory is None:
+        text = DIRECTORY.read_text("utf-8") if DIRECTORY.exists() else ""
+        rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in text.splitlines() if re.match(r"\| \d+ \|", l)]
+        _directory = [{"name": r[1], "short": r[2], "acronyms": {norm(x) for x in [r[2], *r[3].split(";")] if x.strip()},
+                       "keys": {core(x) for x in [r[1], *r[3].split(";")] if len(core(x).split()) > 1}} for r in rows]
+    return _directory
+
+
+def named(text):
+    """Entities of the directory whose name is written in the text. "Sur Occidente" doesn't count as "Sur" too"""
+    t = " " + " ".join(w for w in norm(text).split() if w not in LINKS) + " "
+    hits = [(k, x["name"]) for x in directory() for k in x["keys"] if k in t]
+    return {n for k, n in hits if not any(k != j and k in j for j, _ in hits)}
+
+
+def portal(d):
+    """(entity of the directory or None, warning). The name in the letter decides; the short name, if the letter doesn't say"""
+    by_name = named(d["entity"])
+    by_short = next((x for x in directory() if norm(d["short"]) in x["acronyms"]), None)
+    if re.search(r"\balcaldia local\b|\bfondo desarrollo local\b", " ".join(w for w in norm(d["entity"] + " " + d["short"]).split() if w not in LINKS)):
+        return next((x for x in directory() if x["short"] == "SDG"), None), ""
+    if len(by_name) == 1:
+        x = next(x for x in directory() if x["name"] in by_name)
+        clash = by_short and by_short is not x
+        return x, f"the title says {d['short']}, which is {by_short['name']}, but Entidad says {x['name']}" if clash else ""
+    alone = core(d["entity"])                    # names of a single word, such as Vanti or Concejo
+    return by_short or next((x for x in directory() if alone.strip() and alone in {core(x["name"]), *map(core, x["acronyms"])}), None), ""
+
+
 def same_entity(d, text):
     """Is this entity the addressee? Looks only at the head of the document."""
+    here, own = named(text[:900]), named(d["entity"])
+    if own and here and not own & here:         # Subred Sur and Subred Norte share almost every word, and aren't the same entity
+        return False
     head = set(norm(text[:900]).split())
     want = [w for w in norm(d["entity"]).split() if w not in STOP]
     return (len(d["short"]) > 1 and " " not in d["short"] and norm(d["short"]) in head) or \

@@ -65,7 +65,8 @@ For each one establish:
 
 - **Entity and filing number**, exactly as printed. The number of the reply (*radicado de salida*) is another number: record it too, but never as the petition's.
 - **When it was received.** Take it from the proof of filing, not from the date typed in the letter. Received on a weekend, holiday or, by electronic means, at any hour of such a day, it counts from the next business day; the script does that.
-- **Type**, which sets the term: `documents` (documents and information, 10 days), `general` (15) or `consultation` (30). Most journalistic petitions ask for information. If one mixes types, use the shortest term that covers the main request, and say so in section 3.
+- **Type**, which sets the term: `general` (15 business days, the general rule), `documents` (10, the exception for documents and information) or `consultation` (30). Most journalistic petitions ask for information, so their term is 15. If one mixes types, use the 15 business days term that covers the main request, and say so in section 3.
+- **Follow-up date**, only for `documents`: 15 business days from the reception, or the date of a valid extension if that is later. The script prints it. It is a courtesy before claiming an answer, not a legal term: the petition is overdue, and a reply is late, once the 10 days are over.
 - **Events that move the clock**: an extension, a transfer to another entity, a request to complete the petition. Read `references/legal.md` before deciding what each one does.
 - **Annexes, in both directions**: what was sent with the petition, and what the reply says it attaches.
 
@@ -118,10 +119,10 @@ Read `references/legal.md`. In short:
 | Refusal by *reserva* or confidentiality                                | **Insistencia**, 10 business days from the notification of the refusal                                  |
 | Refusal invoking defence, national security or international relations | **Reposición**, only 3 days, and insistence *en subsidio*                                               |
 | Evasion, partial answer, question passed over, missing annex           | **Follow-up petition** limited to what is missing                                                       |
-| The term is over and there is no reply                                 | **Requerimiento** to the same entity. Tutela is available: tell the user, and draft it only if they ask |
+| The term is over and there is no reply                                 | **Requerimiento** to the same entity. For `documents`, draft it when the 10 days are over and suggest filing it after the follow-up date; the user can file sooner. Tutela is available: tell the user, and draft it only if they ask |
 | The reply is a decision and says which *recursos* it admits            | That recurso, within the term it states                                                                 |
 | "It doesn't exist"                                                     | A petition asking for the certification, or for who should have it, if it matters to the story          |
-| "Not our competence", without a transfer                               | Requerimiento to transfer it under article 21, plus a petition to the competent entity if it is known   |
+| "Not our competence", without a transfer                               | Requerimiento to transfer it under article 21, plus a petition to the competent entity if it is known (`references/bogota-te-escucha.md`) |
 
 Two traps:
 
@@ -134,6 +135,8 @@ The entity's deadline and the journalist's are treated in opposite ways. When a 
 
 Follow `references/drafts.md`. Always in Spanish, since they are filed in Colombia.
 
+**Choose the addressee.** District petitions are filed in Bogotá te escucha, which only accepts the entities on its list. `references/bogota-te-escucha.md` has all 61, with the exact name to pick, the name for the folder, what each one is usually asked about, and what to do with the ones that aren't there (alcaldías locales, CAR, Contraloría). Read it before the first draft of a run, and whenever a reply says "not our competence" or a petition has to be redirected. It is a guide: whether an entity is competent stays `[POR CONFIRMAR]` until a document settles it. If the plan sends a petition to an entity that doesn't seem the right one, or leaves out one that clearly holds the information, tell the user instead of changing it.
+
 **First look for duplicates.** For each draft you are about to write, compare it with every petition in the folder and every draft in section 4: same entity, and the same things asked, even in other words. If it exists, don't draft it; point to the file. The script also compares, but only by wording, so a rephrased duplicate is yours to catch. Look also inside the folder of the institution, if there is one. A petition sent to three entities isn't a duplicate, and neither is a follow-up limited to what was left unanswered.
 
 Write the draft in section 4 with the fields that `references/drafts.md` describes, and generate the files once the tracker is written (step 6). The template in `assets/` already has the journalist's name, cédula, address, email, phone and signature, plus the legal grounds and the closing. So none of that goes in the draft or in the tracker, and nothing of it is rewritten.
@@ -142,13 +145,16 @@ Write the draft in section 4 with the fields that `references/drafts.md` describ
 python3 <skill-dir>/scripts/petition_tools.py docx "<folder>" --work "<temp-dir>"
 ```
 
-For each draft it creates `./<INSTITUTION>/` in the root, using the short name in the draft's title (`### D1 · Derecho de petición · JBB · P03` goes to `./JBB/derecho-peticion.docx`). It fills in the date, entity, reference, requests and annexes, and writes the path in section 4. A second, different petition to the same institution goes to the same folder with its own name.
+For each draft it creates `./<INSTITUTION>/` in the root, using the short name in the draft's title (`### D1 · Derecho de petición · JBB · P03` goes to `./JBB/derecho-peticion.docx`). It fills in the date, entity, reference, requests and annexes, and writes in section 4 the path and the name to pick in the portal. A second, different petition to the same institution goes to the same folder with its own name.
 
 **Annexes.** It copies each file named in the draft's `Anexos` to `./JBB/anexos/`. The originals stay where they are. Without annexes there is no `anexos/` folder. Name only files that exist and that the petition needs: whatever goes there will be handed to the entity. Never annex interviews, notes, anything marked off the record, or a file that reveals a source or the hypothesis; if a petition seems to need one, ask the user.
 
 | It prints                    | What to do                                                                                                                                                                                                                     |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `MADE`                       | Convert it to PDF and look at every page: nothing cut, signature beside the name. Tell the user about the marks highlighted in yellow                                                                                          |
+| `file D1 in Bogotá te escucha as` | Give the user that name with the petition. The script writes it in section 4 |
+| `ISN'T IN BOGOTÁ TE ESCUCHA` | Check that the name in `Entidad` is well written. If it is, the petition goes through the entity's own channel: say so, and mark the channel as missing if the folder doesn't have it |
+| `WHICH ENTITY?`              | The title and `Entidad` name two different entities. Correct the draft; if the Word file was already made, tell the user before replacing it |
 | `ANNEX MISSING`              | The file isn't in the folder. Correct the path, or tell the user what has to be added. The petition mentions an annex that isn't there, so it can't be filed yet                                                               |
 | `SAME INSTITUTION`           | The folder already has other petitions to that entity, in any subfolder, filed or not. Read them and make sure that they ask for different things. If one isn't filed yet, tell the user that both could go in a single letter |
 | `SKIPPED ... already made`   | Nothing. If it adds that the text no longer matches, the user edited it or something new arrived: leave the file alone and tell them what changed, so they can decide                                                          |
@@ -177,7 +183,7 @@ Write in the language the user works in, with the petitions and quotes in Spanis
 ## 7. Update log
 ```
 
-**1. What needs action.** Ordered by urgency, one line each, starting with the date: `2026-12-29 · File by: insistencia to EAAB over P01.3`. In Spanish, `Radicar antes de` (the script looks for `File by`, `Radicar antes` or `a más tardar`). The terms that run against the journalist go first, then the overdue replies, then the rest. If nothing is urgent, say when the next deadline falls.
+**1. What needs action.** Ordered by urgency, one line each, starting with the date: `2026-12-29 · File by: insistencia to EAAB over P01.3`. In Spanish, `Radicar antes de` (the script looks for `File by`, `Radicar antes` or `a más tardar`). The terms that run against the journalist go first, then the overdue replies, then the rest. For a `documents` petition give both dates: `2027-01-13 · Due: P09 (IDU). Follow up after 2027-01-20` (in Spanish, `Reclamar después del`). The *Due* column of section 2 keeps the legal date. If nothing is urgent, say when the next deadline falls.
 
 **2. Petitions.**
 
@@ -232,7 +238,7 @@ As the last edit, run `stamp` with the same arguments, so the next run knows wha
 
 **Privacy.** Petitions carry the journalist's cédula, address and phone, and replies may carry other people's. None of that goes in the tracker or in the drafts of section 4. The journalist's own data is only in the template and in the Word files made from it. If a petition could reveal a protected source, say so before proposing to file it.
 
-In a few lines, tell the user what to file first and by when, which Word files are new and which were skipped because they already existed, what was evaded or refused, and what is missing. Don't repeat the tracker. Say once that the terms and the route should be confirmed with a lawyer if a refusal is going to be litigated.
+In a few lines, tell the user what to file first, by when and under which name in Bogotá te escucha, which Word files are new and which were skipped because they already existed, what was evaded or refused, and what is missing. Don't repeat the tracker. Say once that the terms and the route should be confirmed with a lawyer if a refusal is going to be litigated.
 
 ## 7. Updating
 

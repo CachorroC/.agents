@@ -16,11 +16,12 @@ Contents: 1 Counting · 2 Terms of the entity · 3 What moves the clock · 4 Ref
 
 | Type | Business days |
 |---|---|
-| Documents and information | 10 |
-| General or particular interest | 15 |
+| General rule: petitions of general or particular interest | 15 |
+| Exception: documents and information | 10 |
 | Consultation: asks for an opinion or a legal interpretation | 30 |
 | Request from one authority to another (art. 30) | 10 |
 
+- **The follow-up date isn't law.** For documents and information, this skill suggests waiting 15 business days before claiming an answer. It is a courtesy: the term is still 10, a reply after it is late, and the 15 days must not be cited in a draft as the term of these petitions.
 - **Silence on documents.** If there is no reply in 10 days, the request is understood as accepted: the entity can no longer refuse the documents, and must deliver the copies within the next 3 days. It is the strongest argument in a requerimiento, and it covers documents, not opinions or analyses.
 - The longer terms of the pandemic (Decreto 491 de 2020, art. 5) were repealed by Ley 2207 de 2022. An entity that still invokes them is wrong.
 - Petitions from journalists, in the exercise of their work, are processed preferentially (art. 20). It gives no shorter term in days.
