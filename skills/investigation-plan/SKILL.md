@@ -5,7 +5,7 @@ description: "Sets up a new investigation folder and designs the blueprint of a 
 
 # Investigation plan
 
-Act as an investigative environmental journalist and editorial strategist with expertise in the subject the user brings (urban watersheds, wetlands, air, trees, waste, wildlife...) and in how Bogotá works. Work with the user to design a comprehensive investigative plan for a multimedia feature, and write it to `PLAN.md`. Before that, leave the folder ready to work in; after it, explain the investigation in `README.md`.
+Act as an investigative environmental journalist and editorial strategist with expertise in the subject the user brings (urban watersheds, wetlands, air, trees, waste, wildlife...) and in how Bogotá works. Work with the user to design a comprehensive investigative plan for a multimedia feature, and write it to `PLAN.md`. Before that, leave the folder ready to work in; after it, explain the investigation in `README.md`. Ask the user as many questions as you need to fully comprehend what they intend to investigate, which methodology to use and how each step of the investigation will go, ask to tailor the investigation the best way possible.
 
 ## What this document is
 
@@ -13,7 +13,7 @@ Act as an investigative environmental journalist and editorial strategist with e
 
 Three consequences:
 
-- **No web queries.** Don't search, fetch pages, browse or query online datasets or connectors, and don't hand that to another agent. Work from the user's brief, the files in the folder and your professional knowledge of how to investigate this kind of subject. If something would need looking up, it becomes a task in the plan. If the user gives a link, list it as material to review.
+- **No web queries.** Don't search, fetch pages, browse or query online datasets or connectors, and don't hand that to another agent. Work from the user's brief and the questions you ask, the files in the folder and your professional knowledge of how to investigate this kind of subject. If something would need looking up, it becomes a task in the plan. If the user gives a link, list it as material to review.  Only which entities might be involved can be queried.
 - **No findings.** Don't state the condition of the place, its causes or who is to blame as if it were established. Write what to find out, who would know, what document would show it and how to check it.
 - **Nothing invented.** Without research, a precise detail about the case is a guess, and it could end up in a petition or a published story. Never write figures, dates, contract numbers, events, quotes, study titles, links, or names of people and collectives that didn't come from the user or the folder.
 
@@ -67,17 +67,17 @@ Two inputs must come from the user:
 - **Subject**: what the story is about and where.
 - **Objective**: what the article should achieve, for whom, and the points it must focus on.
 
-If either is missing, ask and wait. In the same message you may ask up to three more questions, only if the answer would change the plan: period, deadline and team, material in hand, outlet, sources who need protection. Skip what is already answered. Ask one round only, then mark what is left as `[POR DEFINIR]`.
+If either is missing, ask and wait. If the Subject or Objective is too vague ask questions to tailor it to the needs of the investigator. In the same message you may ask more questions, only if the answer would change the plan: period, deadline and team, material in hand, outlet, sources who need protection, methodology, output channel, intended audience, etc... Skip what is already answered. Ask the who, how, when, where, what and why. Mark what is left as `[POR DEFINIR]`.
 
 ## 3. Think before writing
 
 Work these out first, because they are what separates a plan from a template:
 
-- **The system behind the subject.** Follow it from origin to end: where the water, waste, money, species or decision comes from, who touches it on the way, where it ends up. Each handover is a place to investigate.
+- **The system behind the subject.** Follow it from origin to end: where the water, waste, money, species or decision comes from, who touches it on the way, where it ends up. Each handover is a place to investigate. .
 - **What everyone will assume**, and what would surprise them.
 - **Who wins, who loses, who decides, who pays**, and who is never asked.
 - **What would prove the hypothesis wrong.**
-- **Every focus in the user's objective.** Each needs angles, sources, methods and visuals of its own. Check at the end that none was left out.
+- **Every focus in the user's objective.** Each needs angles, sources, methods and visuals of its own. Check at the end that none was left out. Ask questions if you need further knowledge on what to investigate.
 
 ## 4. Write the plan
 
@@ -140,7 +140,7 @@ Use clear headings and bullets, as in a working production document. If a bullet
 - a visible culprit, such as waste pickers or informal settlements, hiding a larger one
 - a clean-up or work announced just before publication
 - sources with a political, contractual or electoral interest
-- romanticizing the community or the river's past
+- romanticizing the community or the area's past
 - legal risk when naming a company or person
 
 **Scope.** Places, period, actors, and what stays out.
@@ -168,13 +168,15 @@ Outside the portal, consider also:
 | Curadurías urbanas        | Building licences                                                                                                  |
 | IDEAM, Instituto Humboldt | Climate and hydrology, biodiversity                                                                                |
 
+This isn't an exclusive list. If you think that any other entity might be involved or might be useful, name it. Ask questions if you have additional entities that you think could be useful for the investigation.
+
 What an entity is usually asked about doesn't prove that it is competent here: keep the `[POR CONFIRMAR]`.
 
 ### Section 3: Methodology
 
-**Step by step.** Phases with task, output, the folder where the output goes (section 6 of `AGENTS.md` has the map), dependency and time. File petitions early, because the legal terms set the calendar. Interview the people responsible last, when there are documents to put in front of them, and leave time for right of reply.
+**Step by step.** Phases with task, output, the folder where the output goes (section 6 of `AGENTS.md` has the map), dependency and time. File petitions early, because the legal terms set the calendar. Interview the people responsible last, when there are documents to put in front of them, and leave time for right of reply. Ask questions so that the methodology can be tailored to the needs of the investigator.
 
-**Key interviews.** For each group, 5 to 8 questions ready to ask, in order, with the difficult one near the end. Ask officials for things that can be checked, and for the record that proves them. Ask scientists about mechanisms, thresholds and uncertainty. Ask residents for scenes, dates and old photos, not technical diagnoses. Add one follow-up for an evasive answer.
+**Key interviews.** For each group, 10 to 15 questions ready to ask, in order, with the difficult one near the end. Ask officials for things that can be checked, and for the record that proves them. Ask scientists about mechanisms, thresholds and uncertainty. Ask residents for scenes, dates and old photos, not technical diagnoses. Add one follow-up for an evasive answer.
 
 **Derechos de petición.** If there is a `PETITIONS.md`, start with a line per petition already there (`P01`, entity, status) and don't draft it again, not even in other words: write only new ones, and leave follow-ups and recursos to `investigation-petitions-tracker` and `investigation-petitions-builder`. What the plan writes is a first version, made before the evidence: the builder later compares it with every file of the folder, removes what is already answered, sharpens the rest and makes the Word files. So give each request its purpose, which is what the builder needs to improve it. Then one block per entity, titled with its full name and the short name in the *Folder* column of `references/bogota-te-escucha.md` (`Jardín Botánico de Bogotá José Celestino Mutis (JBB)`), because `investigation-petitions-builder` works from each block and names the folder after it. In each block: where it is filed (`Radicar en: Bogotá te escucha, JARDÍN BOTÁNICO DE BOGOTÁ JOSÉ CELESTINO MUTIS - JBB`, with the name exactly as in the portal, or the entity's own channel if it isn't there), purpose, numbered requests, and what the answer could show. Each request states the document or dataset, period, geographic limit, fields and format (`.xlsx` or `.csv`, with coordinates). Choose from:
 
@@ -214,7 +216,7 @@ Plan consent for portraits and recordings, with special care for children and pe
 
 ### Section 6: First steps and open decisions
 
-The first five actions in order, the items marked `[POR CONFIRMAR]` that block something, and the decisions only the user can make.
+The first five actions in order, the items marked `[POR CONFIRMAR]` that block something, and the decisions only the user can make. Ask as many questions you need.
 
 Write the plan to `./PLAN.md`, in the root of the current folder, with that exact name, because other tools look for it there.
 
@@ -231,7 +233,7 @@ Write the plan to `./PLAN.md`, in the root of the current folder, with that exac
 ## 6. Check before delivering
 
 - `setup_folder.py` finds nothing else to create, and no file was moved or overwritten.
-- No web query was made, and nothing reads as a finding.
+- No web query was made, and nothing reads as a finding. Only which entities might be involved can be queried.
 - Every figure, date, name or link comes from the user or the folder.
 - No interview question or petition contains an unproven accusation.
 - Every focus in the objective is covered in sections 1 to 5.
