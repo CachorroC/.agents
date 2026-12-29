@@ -5,23 +5,28 @@ description: Decides what a journalistic investigation still has to ask the Stat
 
 # Investigation petitions: builder
 
-A petition costs weeks. An entity that is asked for something vague answers something vague, one asked for what it doesn't hold sends it elsewhere, and one asked for what the journalist already has learns how little was read. So the work here is mostly done before writing: knowing what the investigation must establish, what the folder already settles, and who signs, holds or executes what is missing.
+A petition costs weeks. An entity that is asked for something vague answers something vague, one asked for what it doesn't hold sends it elsewhere, and one asked for what the journalist already has learns how little was read. So the work here is mostly done before writing: knowing what the investigation must establish, what the folder already settles, and who signs, holds or executes what is missing. Ask the user what you don't understand or need opinion or guidance for.
 
 The chain: `investigation-plan` drafts first petitions without having seen the evidence. **This skill** checks them against the folder, completes them and makes the Word files. The journalist files them. `investigation-petitions-tracker` follows them in `PETITIONS.md`, judges each reply, and asks this skill for the next letter.
 
-Outputs: `REQUESTS.md` in the root of the investigation folder, and the letters in `derechos_de_peticion/`, one folder per petition:
+Outputs: `REQUESTS.md` in the root of the investigation folder; the letters in `derechos_de_peticion/`, one folder per petition; and `derechos_de_peticion/TODO.md`, the list of those letters, ticked when they are filed:
 
 ```text
 REQUESTS.md
 derechos_de_peticion/
+├── TODO.md
 ├── JBB/
-│   └── D1_arbolado/
+│   └── D1_nueva_arbolado/
 │       ├── peticion.docx
+│       ├── peticion.pdf
 │       └── anexos/          only if the petition has annexes: copies of the files it names
 └── EAAB/
-    └── D2_recurso-insistencia/
-        └── recurso-insistencia.docx
+    └── D2_sigue-P01_recurso-insistencia/
+        ├── recurso-insistencia.docx
+        └── recurso-insistencia.pdf
 ```
+
+`nueva` is a new subject; `sigue-P01`, a letter that follows petition P01. When it is filed, the tracker changes `D1` to the number in `PETITIONS.md` and saves the proof as `constancia-<radicado>`. Folders with an older name stay as they are.
 
 - **Only read** `PLAN.md`, `PETITIONS.md` and every other file of the folder. `PETITIONS.md` belongs to the tracker: if something in it looks wrong, tell the user.
 - **Nothing is filed or sent.** The journalist reviews, signs and files.
@@ -42,6 +47,7 @@ It extracts every file of every subfolder, ZIP and email to `<temp-dir>/text/`, 
 - **Letters the tracker is waiting for** come first if one has a date: a recurso has 10 business days, sometimes 3. Do it before looking for new gaps, even if the user asked for something else, and say why.
 - **`OLD FORMAT`**: drafts written by the old `investigation-petitions` skill are still in the tracker. Copy each one to section 4 word for word, with its number and its `Document` line. If its Word file exists, the user had already accepted it: write today's date in `Approved` and `(brought over)`. Don't rewrite them; the user may have filed them.
 - **`NO TEXT YET`**: rerun with `--ocr` or look at the pages. A scan nobody read can't support "the folder doesn't have it".
+- **`NO TODO.md`**: the list of letters doesn't exist. Create it in this run, even if it says `NOTHING NEW` (see "The list of letters" in step 6).
 - **`NO PLAN.md`**: ask what the investigation must establish. Without a purpose there is no way to tell a gap from a curiosity.
 
 If the script can't run, do the same by hand.
@@ -74,7 +80,7 @@ Read `references/bogota-te-escucha.md`: the 61 entities of the portal, with thei
 
 For each need, prefer the entity that a *document of the folder* points to: who signed the contract, received the works, issued the permit, keeps the inventory. General knowledge of who does what is a guide, marked `[POR CONFIRMAR]`. If two entities hold two sides of the same thing (the one that planted, the one that authorized), ask each for its own side with different questions: the comparison is often the finding. The same text to several entities earns transfers.
 
-If the user or the plan names an entity that doesn't seem right, say so and propose another; don't change it silently.
+If the user or the plan names an entity that doesn't seem right, say so and propose another; don't change it silently, ask questions if necessary. If you need to look up which entity is responsable for what, do it, that way the petitions are correctly built and tailored for their purpose.
 
 ## 4. Write the questions
 
@@ -95,7 +101,7 @@ Write `REQUESTS.md` (step 6) with every draft unapproved, and then show in the c
 - **What was changed** from the plan's petitions.
 - **What only the user can decide**: a doubtful addressee, a question that would reveal the hypothesis or a source, an annex that shows too much, a number to confirm.
 
-Then stop. No Word file is made before the user approves, because a letter that exists tends to be filed as it is. The user can approve all, some, or change them. An answer that changes the questions isn't an approval of the rest; ask about what stays unclear. If nobody is there to answer, leave everything written and unapproved, and say so.
+Create the list of letters if it doesn't exist (step 6). Then stop. No Word file is made before the user approves, because a letter that exists tends to be filed as it is. The user can approve all, some, or change them. An answer that changes the questions isn't an approval of the rest; ask about what stays unclear. If nobody is there to answer, leave everything written and unapproved, and say so.
 
 Write the date in each approved draft (`- Approved: 2026-12-28`), and only there. If you later change what a draft asks, remove its date and show it again. Fixing a typo or filling in a `[FALTA]` with what the user gave doesn't need it.
 
@@ -145,11 +151,13 @@ With the approved drafts dated:
 python3 <skill-dir>/scripts/request_tools.py docx "<folder>" --work "<temp-dir>"
 ```
 
-It fills in the user's template (which already has the name, cédula, address, signature, legal grounds and closing) in `derechos_de_peticion/<INSTITUTION>/<D#_subject>/`, copies the annexes, and writes the path and the portal name in the draft.
+It fills in the user's template (which already has the name, cédula, address, signature, legal grounds and closing) in `derechos_de_peticion/<INSTITUTION>/<D#_nueva_subject>/` (or `<D#_sigue-P##_subject>`), saves it also as a PDF, copies the annexes, adds the letter to the list, and writes the path and the portal name in the draft.
 
 | It prints                         | What to do                                                                                                                                                      |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MADE`                            | Convert it to PDF and look at every page: nothing cut, signature beside the name. Tell the user about the marks highlighted in yellow                           |
+| `MADE`                            | Look at every page of its PDF: nothing cut, signature beside the name. Tell the user about the marks highlighted in yellow                           |
+| `NO PDF`                          | LibreOffice is missing or failed. Tell the user to export it from Word                                                                                          |
+| `PDF OLDER THAN ITS WORD FILE`    | If the user edited the letter, ask before deleting the PDF, and run `docx` again. A PDF is never overwritten                                                    |
 | `WAITING FOR APPROVAL`            | Nothing, unless the user did approve it and the date is missing                                                                                                 |
 | `file D1 in Bogotá te escucha as` | Give the user that name with the petition                                                                                                                       |
 | `ISN'T IN BOGOTÁ TE ESCUCHA`      | Check that `Entidad` is well written. If it is, it goes through the entity's own channel: say so, and mark the channel as missing if the folder doesn't have it |
@@ -160,7 +168,20 @@ It fills in the user's template (which already has the name, cédula, address, s
 | `SKIPPED ... already exists`      | Open the file it names. If it is the same petition, point the need to it and drop the draft. If the script is wrong, say so and ask                             |
 | `NOT COMPARED`                    | Scans without text: rerun `prepare` and `docx` with `--ocr`, or look at them, before trusting that there are no duplicates                                      |
 
-For a new version of a letter that exists, the user deletes or renames the old file first. Then run:
+For a new version of a letter that exists, the user deletes or renames the old files first, the Word file and its PDF.
+
+**The list of letters.** `derechos_de_peticion/TODO.md` says at a glance what has been filed and what hasn't. `docx` keeps it. On the first run, and whenever the file is missing, create it even if there is no letter yet:
+
+```bash
+python3 <skill-dir>/scripts/request_tools.py todo "<folder>"
+```
+
+- It lists the letters that exist. Drafts waiting for approval aren't there, because there is nothing to file.
+- When it says that a subject comes from the folder name, edit that line: the subject in a few words, with its accents. The script respects what is written by hand.
+- **Never tick or untick a box.** A tick means *filed*: the journalist puts it, or the tracker does. If `todo` says that one is ticked and `PETITIONS.md` doesn't have it, offer to run `investigation-petitions-tracker`.
+- It is always in Spanish, and it isn't a source: don't cite it.
+
+Then run:
 
 ```bash
 python3 <skill-dir>/scripts/request_tools.py check "<folder>" --work "<temp-dir>"

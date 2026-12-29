@@ -38,8 +38,8 @@ It isn't a straight line. The draft shows what is missing, and that sends you ba
 | Skill | Use it to | Needs | Keeps |
 |---|---|---|---|
 | `investigation-plan` | Set up the folder. Define question, angles, sources, methods and multimedia. Change the plan when the question or the scope changes | The subject and the objective | `PLAN.md`, `README.md` |
-| `investigation-petitions-builder` | Decide what to ask the State, and write the derechos de petición, insistencias and recursos as Word files | `PLAN.md` | `REQUESTS.md`, `derechos_de_peticion/` |
-| `investigation-petitions-tracker` | Follow what was filed: deadlines, transfers, extensions, replies and evasions | A proof of filing, a radicado or a reply | `PETITIONS.md` |
+| `investigation-petitions-builder` | Decide what to ask the State, and write the derechos de petición, insistencias and recursos as Word files | `PLAN.md` | `REQUESTS.md`, `derechos_de_peticion/` and its `TODO.md` |
+| `investigation-petitions-tracker` | Follow what was filed: deadlines, transfers, extensions, replies and evasions | A proof of filing, a radicado or a reply | `PETITIONS.md`, `derechos_de_peticion/TODO.md` |
 | `investigation-interviews` | Write question guides before an interview; afterwards, code the transcript and set out contradictions | `PLAN.md`; then a transcript | `INTERVIEWS.md` |
 | `investigation-fieldwork` | Prepare the sheet for a site visit; afterwards, turn notes, photos and readings into data | `PLAN.md`; then the notes | `FIELDWORK.md`, `fieldwork/data/` |
 | `investigation-secop` | Rebuild a public contract: bidders, contractor, additions, supervision, what was delivered | A contract or process number, or its documents | `SECOP.md`, `secop/` |
@@ -101,6 +101,7 @@ Save the new file in its folder (section 6), then run the skills in this order.
 | `FACTCHECK.md` | A verdict per claim, and who is owed a right of reply | `investigation-factcheck` |
 | `POST.md` | The package for publication. It doesn't mean that the story is approved or online | `investigation-publish` |
 | `TODO.md` | What is left to do | Everyone |
+| `derechos_de_peticion/TODO.md` | The list of letters: a ticked box means that it was filed. The journalist can tick one by hand | `investigation-petitions-builder` adds the letters, `investigation-petitions-tracker` what happens to them |
 | `AGENTS.md`, `CLAUDE.md` | How to work here. `CLAUDE.md` only loads this file | The journalist |
 
 A guide exists only when its skill has run. Each one is edited by its own skill, because it keeps a hidden record at the end of the file that must match the text. The journalist can edit any of them by hand.
@@ -109,7 +110,9 @@ A guide exists only when its skill has run. Each one is edited by its own skill,
 
 ```text
 derechos_de_peticion/          petitions, filed or not
-  <INSTITUTION>/<P07_subject>/   peticion.docx, the proof of filing and anexos/ (copies of the files it attaches)
+  TODO.md                        the list of letters, filed or not
+  <INSTITUTION>/<P07_nueva_subject>/ or <P07_sigue-P03_subject>/
+                                 peticion.docx, peticion.pdf, constancia-<filing-number>.png and anexos/ (copies of the files it attaches)
 respuestas_de_entidades/       what the institutions answered
   <INSTITUTION>/<P03_filing-number_subject>/   the reply and its annexes together, datasets included
 media/
@@ -133,7 +136,8 @@ species/                       dated copies of the botanical lists, kept by spec
 ```
 
 - Classify a file by what it is and how it arrived, not by its subject: a report annexed to a reply stays with the reply.
-- `D7_` is a petition not filed yet; it becomes `P27_` once there is a proof of filing.
+- `nueva` is a new subject; `sigue-P03`, a letter that follows petition P03.
+- `D7_` is a petition not filed yet; `investigation-petitions-tracker` changes it to `P27_` when it records the filing.
 - If nothing fits, leave the file in the root and ask. Don't create other folders.
 
 ## 7. Rules
@@ -150,7 +154,7 @@ species/                       dated copies of the botanical lists, kept by spec
 
 **Files**
 
-- **Never edit, rename or delete a source**: petitions, replies, recordings, transcripts, field notes, raw tables, dated copies.
+- **Never edit, rename or delete a source**: petitions, replies, recordings, transcripts, field notes, raw tables, dated copies. One exception: `investigation-petitions-tracker` renames a proof of filing to `constancia-<filing-number>`.
 - **Don't move files by hand** once a guide cites them. `investigation-context` moves them and corrects the paths.
 - Don't edit `data/clean/`, `data/log/` or `fieldwork/data/`: they are generated.
 - Don't put a `README.md` or a `.gitkeep` in empty folders.

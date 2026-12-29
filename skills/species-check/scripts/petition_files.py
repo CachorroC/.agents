@@ -77,6 +77,9 @@ def state(folder, skip=()):
                     # listed without our mark: it was saved by another program, or it is a petition the user already had and may have filed
                     if ours or re.search(rf"(?s)investigation-petitions(?:-builder)? record.*^made {re.escape(rel)}$", doc, re.M):
                         drafts.add(rel)
+                        twin = p.with_suffix(".pdf")             # the same letter as a PDF
+                        if twin.is_file() and nfc(twin.relative_to(folder).as_posix()) not in filed:
+                            drafts.add(nfc(twin.relative_to(folder).as_posix()))
     return drafts, homes
 
 
@@ -95,6 +98,6 @@ def summary(folder):
     out = [f"PETITIONS: {t.name} {hashlib.sha256(t.read_bytes()).hexdigest()[:8]}, updated {when[0] if when else 'on an unknown date'}. A guide, not a source"]
     for r in rows(folder):
         out.append(f"  - {r[0]} {r[1]} | filing no. {r[2]} | {r[6]}" + (f" | due {r[5]}" if r[5].strip(' —-') else "") + (f" | answered {r[7]}" if r[7].strip(' —-') else ""))
-    for x in sorted(state(folder)[0]):
+    for x in sorted(x for x in state(folder)[0] if x.lower().endswith(".docx")):
         out.append(f"  - written but NOT FILED, so nobody was asked: {x}")
     return out

@@ -9,7 +9,7 @@ description: Follows every derecho de petición of a journalistic investigation 
 
 Two mistakes do real damage here. One is letting a term run out: the window to challenge a refusal is short, and once closed it can't be reopened. The other is calling something an evasion when the entity did answer, or when the question was badly put, because the story may repeat that accusation. So count every date with the script, and read every reply as fairly as you would want the entity to read the petition.
 
-The only file this skill writes is `PETITIONS.md`, in the root of the investigation folder, plus the emails the user agrees to save.
+This skill writes two files: `PETITIONS.md`, in the root of the investigation folder, and `derechos_de_peticion/TODO.md`, the list of letters with a box for each one that was filed. It also saves the emails the user agrees to save, and gives what was filed its final name (step 6).
 
 - **Don't edit** the petitions, the replies, `REQUESTS.md` or the other files of the chain. **Don't draft letters**: note the move, and the builder writes it.
 - **Don't file, send or answer anything** to an entity. The journalist does.
@@ -30,6 +30,8 @@ It walks every subfolder, ZIP file and email attachment, extracts the text to `<
 - **No text** (scans, very common in replies): rerun with `--ocr`, then confirm figures, dates and filing numbers against the page image.
 - **Images**: open them. A screenshot of the portal is often the only proof of a filing or a transfer.
 - **`WRITTEN, with no proof that it was filed`**: a Word file made by the builder. It gets no row until there is a proof, or the user says that it was filed. Mention it once in the summary.
+- **`TICKED BY HAND`**: the journalist ticked that box in `derechos_de_peticion/TODO.md`, which is their word that it was filed. Look for the proof in its folder and open it. With a proof, open the row from it. Without one, open the row with `[FALTA: constancia de radicación]`, cite the list as the only sign, and ask for the proof in section 1.
+- **`NO TODO.md`**: the list doesn't exist. Step 6 creates it.
 - **`RENAMED`**: the tracker used to be called `investigation-petitions.md`. It is the same file.
 - **`OLD FORMAT`**: the old `investigation-petitions` skill kept the drafts here. Do what the line says: they leave section 4 only when `REQUESTS.md` already has them, and the same goes for the rows with the status *not filed*. Note it in the log.
 - **No filing at all**: if the user pasted a number or a reply in the chat, work with that. Otherwise say what you need: the petition as filed, the proof of filing, and any reply.
@@ -229,19 +231,57 @@ In the header, *answered* includes *doesn't exist*. *Open* is everything else, e
 
 **Privacy.** Petitions carry the journalist's cédula, address and phone, and replies may carry other people's. None of that goes in the tracker.
 
-## 6. Check, calendar and deliver
+## 6. Names, list, check, calendar and deliver
+
+Do this in every run that changes `PETITIONS.md`: a filing, a proof, a reply, a transfer, an extension, a request to complete, a refusal, a closing or a term that ran out.
+
+**Names.** When a petition is filed, its folder changes from the number of the draft to its own, and the proof is called `constancia-<radicado>`:
+
+```bash
+python3 <skill-dir>/scripts/tracker_tools.py arrange "<folder>" --proof "derechos_de_peticion/sda/D7_sigue-P03_puntos/captura.png" 9270572026
+```
+
+- Write the row first, with the letter's path in *Files*: that is how it knows that `D7` is `P27`. It corrects the paths in all the guides.
+- Repeat `--proof` for each one, and leave it out if there is none. Give it only a file that you opened, with the number read in it. Never rename a reply, an annex or anything else.
+- It doesn't need permission, but tell the user each old and new name.
+- `NOTHING WAS MOVED` or `NOTHING WAS RENAMED`: read why. If the destination exists, compare both and ask the user; don't delete either.
+- `NOT RENAMED`: `investigation-context` isn't installed. Leave the names as they are, and don't do it by hand.
+- If something was renamed, run `prepare` again before `check`, and write the new paths in the log.
+
+**List.** Then bring `derechos_de_peticion/TODO.md` up to date, or create it:
+
+```bash
+python3 <skill-dir>/scripts/tracker_tools.py todo "<folder>"
+```
+
+It takes everything from `PETITIONS.md`: ticks what was filed, writes the radicado and `falta la constancia`, and adds one note:
+
+| In `PETITIONS.md` | Note in the list |
+| --- | --- |
+| answered in full, answered in part, refused, closed | `Respondida`, `Respondida en parte`, `Negada`, `Cerrada` |
+| overdue | `Vencida sin respuesta` |
+| in term, with *Due* extended or suspended | `Prórroga`, `Piden aclaración` |
+| forwarded, in whole or in part | `Trasladada a SDA (P27)`, `trasladada en parte a SDA (P27)` |
+
+- Don't write those by hand: correct `PETITIONS.md` and run it again. Deadlines and verdicts stay there, not in the list.
+- What the journalist wrote in a line stays, and a box is never unticked. If a petition turns out not to be filed, tell the user.
+- A transferred petition has no letter of its own, so it has no line: the original one names it.
+- If it says that a subject comes from the folder name, write it properly in that line, with accents.
+
+**Check.**
 
 ```bash
 python3 <skill-dir>/scripts/tracker_tools.py check "<folder>" --work "<temp-dir>"
 ```
 
-It recomputes every date and fails if one doesn't follow from the events, if a forwarded petition has no successor, if a filing number or a quote isn't in the files, if the counts are wrong, if a status contradicts the calendar, if an open question has no move, or if a new file isn't in the log. Fix every failure and look at each item to review. It can't tell whether a verdict is fair: reread each *evaded* and *refused* against the reply.
+It recomputes every date and fails if one doesn't follow from the events, if a forwarded petition has no successor, if a filing number or a quote isn't in the files, if the counts are wrong, if a status contradicts the calendar, if an open question has no move, if a new file isn't in the log, or if the list of letters doesn't match. Fix every failure and look at each item to review. It can't tell whether a verdict is fair: reread each *evaded* and *refused* against the reply.
 
 Then offer the calendar events, as section 5 of `references/sources.md` explains: the user sees them before they are created. As the last edit run `stamp` with the same arguments (`--calendar` only if the events were created), and delete the temp dir. If the session can't write to the folder, send the tracker and say that it goes in the root.
 
 In a few lines, tell the user:
 
 - what to do first and by when, starting with what runs against them
+- what was renamed, with the old and the new name
 - what came due, what was transferred and to whom, and what was evaded or refused
 - which numbers to check in the portal
 - if there are moves to draft, that `investigation-petitions-builder` writes them; if one has a term, offer to go on with it now
@@ -281,6 +321,6 @@ Add the entry at the top of section 7. Every new, changed or removed file goes t
 | (calendar)                               | P04: in term → overdue. M03 noted                  |
 ```
 
-Run `check` and `stamp` again. Tell the user what arrived, which verdicts changed, and whether the next thing to do, or its date, is different now.
+Do step 6 again: `arrange`, `todo`, `check` and `stamp`. Tell the user what arrived, which verdicts changed, and whether the next thing to do, or its date, is different now.
 
 The other skills of the chain read this file to know what was asked, what is overdue and what was evaded, but they cite the petitions and the replies, never the tracker. So keep the section numbers, the columns and the status words exactly as they are here. If CONTEXT.md exists and something changed, suggest running `investigation-context`.

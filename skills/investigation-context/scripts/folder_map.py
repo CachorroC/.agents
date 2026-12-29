@@ -5,7 +5,7 @@
 
 The JSON is a list of [from, to], relative to the folder: [["ley-99.pdf", "leyes_y_sentencias/"], ["fotos/", "media/fotos/"]].
 A folder is merged into the destination, file by file. A file inside it can have its own line, which wins.
-Nothing is deleted, overwritten or renamed, except folders. If one move can't be done, none is.
+Nothing is deleted, overwritten or renamed, except folders and the proof that a petition was filed, which becomes constancia-<number> in its own folder. If one move can't be done, none is.
 """
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, unicodedata
 from collections import Counter
@@ -158,7 +158,10 @@ def expand(folder, moves):
             if "/" not in a and a.lower() in GUIDES:
                 bad.append(f"it belongs in the root: {a}")
             to = b + src.name if b.endswith("/") else b
-            if to.rsplit("/", 1)[-1] != src.name:
+            up = a.rsplit("/", 1)[0] + "/"
+            proof = up.startswith(PETITIONS + "/") and up.count("/") == 3 and to.rsplit("/", 1)[0] + "/" == dirs.get(up, up) \
+                and re.fullmatch(r"constancia-[\w.-]*\d{4}[\w.-]*", Path(to).stem) and Path(to).suffix == src.suffix
+            if to.rsplit("/", 1)[-1] != src.name and not proof:
                 bad.append(f"files aren't renamed; end the folder with '/': {a} -> {b}")
             files[a] = to
     files = {a: b for a, b in files.items() if a != b}

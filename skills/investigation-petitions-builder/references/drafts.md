@@ -53,7 +53,7 @@ Don't write the date, the greeting, the name, the notification address or the cl
 
 ## First petition
 
-`### D1 · Derecho de petición · JBB`. The numbered requests, written as `questions.md` says, whether they come from the plan or from a gap in the folder. Leave out the plan's working notes ("purpose", "what the answer could show"), since they reveal the hypothesis, and our own numbers (`G01`). Two letters to one institution need a subject in the title, `### D3 · Derecho de petición contratos · IDU`, so that their folders can be told apart (`D3_contratos/`). Without one, the folder takes its name from `Ref`.
+`### D1 · Derecho de petición · JBB`. The numbered requests, written as `questions.md` says, whether they come from the plan or from a gap in the folder. Leave out the plan's working notes ("purpose", "what the answer could show"), since they reveal the hypothesis, and our own numbers (`G01`). Two letters to one institution need a subject in the title, `### D3 · Derecho de petición contratos · IDU`, so that their folders can be told apart (`D3_nueva_contratos/`). If the title names the petition that the letter follows (`· P03.1`), the folder says so: `D4_sigue-P03_contratos/`. Without one, the folder takes its name from `Ref`.
 
 ```text
 **Petición:**

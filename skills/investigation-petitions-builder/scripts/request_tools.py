@@ -2,21 +2,23 @@
 """Helper for the investigation-petitions-builder skill. What to ask, and whom, is your judgment; this reads, compares and verifies.
 
   prepare <folder> --work <dir> [--ocr]   extract every file, say what changed, which petitions exist and which moves the tracker is waiting for
-  docx    <folder> --work <dir>           Word file of each APPROVED draft of REQUESTS.md, in derechos_de_peticion/<INSTITUTION>/<D#_subject>/, with its annexes; skips the ones that exist
+  docx    <folder> --work <dir>           Word file of each APPROVED draft of REQUESTS.md, in derechos_de_peticion/<INSTITUTION>/<D#_nueva_subject>/, with its PDF and annexes; skips the ones that exist
+  todo    <folder>                        create derechos_de_peticion/TODO.md, the list of the letters, or bring it up to date. docx does it too
   check   <folder> --work <dir>           needs, sources, questions, approvals, duplicates, annexes and log
   stamp   <folder> --work <dir>           last step: record what this run covered
 
-docx creates new Word files and copies of annexes, and notes their path in section 4 of REQUESTS.md; it never overwrites anything.
-stamp writes the hidden block at the end of REQUESTS.md. Nothing else writes in the folder, and PETITIONS.md is only read.
+docx creates new Word files, their PDF and copies of annexes, and notes their path in section 4 of REQUESTS.md; it never overwrites anything.
+stamp writes the hidden block at the end of REQUESTS.md. Apart from the list, nothing else writes in the folder, and PETITIONS.md is only read.
 folder_tools.py, beside this file, is the reader of investigation-context.
 """
-import argparse, datetime as dt, re, signal, sys
+import argparse, datetime as dt, re, shutil, signal, subprocess, sys, tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from petition_common import *
 import petition_docx as word_file
 import petition_files
+import petition_todo
 
 BOOK = petition_files.REQUESTS
 STATE = {"covered": "covered", "cubierta": "covered", "to ask": "ask", "por pedir": "ask", "asked": "asked", "pedida": "asked", "answered": "answered", "respondida": "answered",
@@ -79,6 +81,8 @@ def prepare(a):
         if not any(d.values()) and was == now:
             print("NOTHING NEW since the last run")
         fresh = set(d["new"] + d["changed"])
+    if not (folder / petition_todo.FILE).is_file():
+        print(f"NO TODO.md: {petition_todo.FILE} doesn't exist. Run todo, even if nothing else is new")
     print("GUIDES in the root (they say where to look, never that something is true): " + (", ".join(now) or "none"))
     if "PLAN.md" not in now:
         print("NO PLAN.md. The questions need a purpose: ask the user what the investigation must establish")
@@ -103,7 +107,7 @@ def prepare(a):
             print(f"- {v[0]} | {v[3]} | {v[2]} | {v[1]} | file by {v[4]}" + (f" ({between(a.today, left)} business days left)" if left and left >= a.today else " (PASSED)" if left else "") + f" | {v[5]}")
     ours = {}
     for s in src:
-        if made_here(s):
+        if made_here(s) and s["ext"] == "docx":
             ours.setdefault(made_here(s), []).append(s["path"])
     if doc:
         print("\nDRAFTS")
@@ -126,6 +130,36 @@ def prepare(a):
     return 0
 
 
+def pdfs(folder, words):
+    """A PDF beside each letter that isn't filed and has none. LibreOffice runs once for all, with its own profile, so it works while the user has it open"""
+    todo = [x for x in words if not x.with_suffix(".pdf").exists()]
+    for x in words:
+        if x not in todo and x.stat().st_mtime > x.with_suffix(".pdf").stat().st_mtime + 5:
+            print(f"PDF OLDER THAN ITS WORD FILE: {x.with_suffix('.pdf').relative_to(folder).as_posix()}. If the letter was edited, delete the PDF and run docx again")
+    office = shutil.which("soffice") or shutil.which("libreoffice")
+    if todo and not office:
+        print(f"NO PDF: LibreOffice isn't installed. The user has to export {len(todo)} letters from Word")
+        return
+    if not todo:
+        return
+    with tempfile.TemporaryDirectory() as t:
+        t = Path(t)
+        for n, x in enumerate(todo):
+            shutil.copy2(x, t / f"{n}.docx")
+        try:
+            subprocess.run([office, f"-env:UserInstallation={(t / 'profile').as_uri()}", "--headless", "--convert-to", "pdf", "--outdir", str(t), *(str(t / f"{n}.docx") for n in range(len(todo)))],
+                           capture_output=True, timeout=60 + 10 * len(todo))
+        except (OSError, subprocess.TimeoutExpired) as e:
+            print(f"LibreOffice stopped: {type(e).__name__}")
+        for n, x in enumerate(todo):
+            to = x.with_suffix(".pdf")
+            if (t / f"{n}.pdf").is_file():
+                shutil.copyfile(t / f"{n}.pdf", to)
+                print(f"PDF: {to.relative_to(folder).as_posix()}")
+            else:
+                print(f"NO PDF: LibreOffice couldn't convert {x.relative_to(folder).as_posix()}. The user has to export it")
+
+
 def docx(a):
     """One Word file per approved draft, unless that petition already exists in any form in the folder"""
     folder, work = Path(a.folder).resolve(), Path(a.work).resolve()
@@ -144,9 +178,10 @@ def docx(a):
             print(f"WAITING FOR APPROVAL {d['id']}: {d['kind']} · {d['short']}. No Word file until the user approves it")
     ours = {}
     for s in src:
-        if made_here(s):
+        if made_here(s) and s["ext"] == "docx":
             ours.setdefault(made_here(s), []).append(s)
     inside = {s["path"]: s["file"] for s in src if "!/" in s["path"]}
+    letters = []
     es, made, done = "orrador" in section(doc, 4).split("\n")[0], 0, []
     blind = [s["path"] for s in src if s["status"] != "ok"]
     for d in todo:
@@ -158,6 +193,8 @@ def docx(a):
         for s in ours.get(d["id"], []):
             if word_file.same_entity(d, text_of(work, s)):
                 path, why = s["path"], "already made" + ("" if word_file.matches(d, text_of(work, s)) else "; ITS TEXT NO LONGER MATCHES THE DRAFT (edited by hand, or new information arrived): tell the user")
+        if not path and d["file"] and petition_files.marker(folder / d["file"]) == d["id"]:
+            path, why = d["file"], "already made"
         followed = {f for p in d["refs"] if p in ps and word(ps[p][6], STATUS) != "unfiled" for f in re.findall(r"`([^`]+)`", ps[p][8])}
         if not path:                # another petition to the same entity that already asks for this; the ones being followed up don't count
             for s in src:
@@ -191,6 +228,7 @@ def docx(a):
             print(f"SKIPPED {d['id']}: {why}: {path}")
         here = folder / path
         if petition_files.marker(here) == d["id"] and word_file.at_home(folder, d, here):
+            letters.append(here)
             copied, bad = word_file.copy_annexes(d, folder, here.parent, inside)
             for x in copied:
                 print(f"  annex copied: {x}")
@@ -208,9 +246,17 @@ def docx(a):
     (folder / BOOK).write_text(raw, "utf-8")
     if blind:
         print("NOT COMPARED, because they have no text (they could be the same petition): " + "; ".join(blind))
+    unfiled = petition_files.state(folder)[0]
+    pdfs(folder, [x for x in letters if petition_files.nfc(x.relative_to(folder).as_posix()) in unfiled])
+    petition_todo.sync(folder)
     if made:                        # so that check and stamp know the new files
         scan(folder, work, a.ocr)
     print(f"{made} made, {len(todo) - made} skipped, {len(every) - len(todo)} waiting for approval")
+    return 0
+
+
+def todo(a):
+    petition_todo.sync(Path(a.folder).resolve())
     return 0
 
 
@@ -345,6 +391,8 @@ def check(a):
                 fail.append(f"{x} disappeared without a line in the log")
     for x in dict.fromkeys(re.findall(r"(?i)(?:c\.?\s?c\.?|c[eé]dula)[^\n\d]{0,25}\d[\d.]{6,}|(?<!\d)3\d{2}[ -]?\d{3}[ -]?\d{4}(?!\d)", doc)):
         look.append(f"personal data? '{x.strip()}' (the template already has the journalist's)")
+    fail += petition_todo.problems(folder)
+    look += petition_todo.warnings(folder)
     print(f"{len(gs)} needs, {len(ds)} drafts, {sum(d['approved'] for d in ds)} approved")
     print("FAIL\n" + "\n".join(f"- {x}" for x in fail) if fail else "PASS")
     if look:
@@ -369,14 +417,14 @@ def stamp(a):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for c in ("prepare", "docx", "check", "stamp"):
+    for c in ("prepare", "docx", "todo", "check", "stamp"):
         p = sub.add_parser(c)
         p.add_argument("folder")
         p.add_argument("--today", type=dt.date.fromisoformat, default=bogota())
-        p.add_argument("--work", required=True)
+        p.add_argument("--work", required=c != "todo")
         if c in ("prepare", "docx"):
             p.add_argument("--ocr", action="store_true")
     a = ap.parse_args()
     if hasattr(signal, "SIGPIPE"):
         signal.signal(signal.SIGPIPE, signal.SIG_DFL)
-    sys.exit({"prepare": prepare, "docx": docx, "check": check, "stamp": stamp}[a.cmd](a))
+    sys.exit({"prepare": prepare, "docx": docx, "todo": todo, "check": check, "stamp": stamp}[a.cmd](a))

@@ -1,6 +1,6 @@
 """Builds the Word files of the drafts in section 4, by filling assets/plantilla-derecho-de-peticion.docx.
 Used by request_tools.py docx. Standard library only.
-Each petition goes to its own folder, derechos_de_peticion/<INSTITUTION>/<D#_subject>/, with copies of its annexes in anexos/. An existing petition is never overwritten or duplicated."""
+Each petition goes to its own folder, derechos_de_peticion/<INSTITUTION>/<D#_nueva_subject>/, with copies of its annexes in anexos/. An existing petition is never overwritten or duplicated."""
 import datetime as dt, hashlib, re, shutil, unicodedata, zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -121,9 +121,10 @@ def flat(s):
 
 
 def place(folder, d):
-    """Folder of this letter: derechos_de_peticion/JBB/D3_contratos. The subject comes from the title, or else from Ref"""
+    """Folder of this letter: derechos_de_peticion/JBB/D3_nueva_contratos, or D4_sigue-P03_contratos if it follows a petition.
+    The subject comes from the title, or else from Ref"""
     words = lambda s: [w for w in flat(s).split() if w not in STOP | {"derecho", "peticion"}]
-    return home(folder, d) / "_".join([d["id"], "-".join((words(d["kind"]) or words(d["ref"]))[:6])[:50].strip("-") or "peticion"])
+    return home(folder, d) / "_".join([d["id"], "-".join(["sigue", *dict.fromkeys(d["refs"])]) if d["refs"] else "nueva", "-".join((words(d["kind"]) or words(d["ref"]))[:6])[:50].strip("-") or "peticion"])
 
 
 def at_home(folder, d, here):

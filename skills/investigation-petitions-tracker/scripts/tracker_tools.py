@@ -6,19 +6,23 @@
   status   <folder> [--today DATE]         recompute every deadline in PETITIONS.md as of today
   calendar <folder> [--today DATE]         the calendar events that the open deadlines call for, against the ones already created
   check    <folder> --work <dir>           dates, events, filing numbers, quotes, questions, moves and log
+  arrange  <folder> [--proof FILE NUMBER]  rename what was filed: the folder D7_... to its P##, and the proof to constancia-<number>. Repeat --proof for several
+  todo     <folder>                        create derechos_de_peticion/TODO.md, the list of the letters, or bring it up to date with PETITIONS.md
   stamp    <folder> --work <dir> [--calendar]   last step: record what this run covered; --calendar only if the events were created or updated
 
 prepare renames an older investigation-petitions.md to PETITIONS.md.
-stamp writes the hidden block at the end of PETITIONS.md. Nothing else writes in the folder.
+stamp writes the hidden block at the end of PETITIONS.md. Apart from arrange and todo, nothing else writes in the folder.
 folder_tools.py, beside this file, is the reader of investigation-context.
 """
-import argparse, datetime as dt, json, re, signal, sys
+import argparse, datetime as dt, json, re, signal, subprocess, sys, tempfile
 from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from petition_common import *
+import desk_files as desk
 import petition_files
+import petition_todo
 
 REPORT = petition_files.TRACKER
 EVENT = {"filed": "filed", "radicada": "filed", "forwarded": "moved", "traslado": "moved", "received": "received", "recibida": "received",
@@ -138,7 +142,11 @@ def prepare(a):
         print(f"OLD FORMAT: section 4 holds drafts ({', '.join(old_drafts(doc))}). " + (f"REQUESTS.md doesn't have {', '.join(left)}: leave section 4 as it is, and tell the user to run investigation-petitions-builder first" if left
               else "REQUESTS.md already has them all: turn section 4 into the table of moves"))
     print("REQUESTS.md: " + ("read it, for what each petition was meant to find out" if wish else "none"))
-    for x in sorted(petition_files.state(folder)[0]):
+    if not (folder / petition_todo.FILE).is_file():
+        print(f"NO TODO.md: {petition_todo.FILE} doesn't exist. Run todo after updating {REPORT}")
+    for x in petition_todo.ticked(folder):
+        print(f"TICKED BY HAND: {x}")
+    for x in sorted(x for x in petition_files.state(folder)[0] if x.lower().endswith(".docx")):
         print(f"WRITTEN, with no proof that it was filed: {x} ({petition_files.marker(folder / x) or 'draft'})")
     fresh = set(d["new"] + d["changed"]) if d else set()
     if data_guide(folder):
@@ -252,6 +260,55 @@ def calendar(a):
     return 0
 
 
+def arrange(a):
+    """The names that a petition gets when it is filed. investigation-context moves the files, because it knows how to correct the paths in every guide"""
+    folder = Path(a.folder).resolve()
+    doc, _ = load(folder, REPORT)
+    if doc is None:
+        sys.exit(f"missing: {REPORT}")
+    dirs, moves_ = {}, []
+    for p in petitions(doc):
+        if len(p) == 9 and word(p[6], STATUS) != "unfiled":
+            for m in re.finditer(rf"`({petition_todo.TOP}/[^/`]+/)(D\d+)(_[^/`]+)/", p[8]):
+                old = f"{m[1]}{m[2]}{m[3]}/"
+                if (folder / old).is_dir():
+                    dirs[old] = f"{m[1]}{p[0]}{m[3]}/"
+    moves_ += [[x, y] for x, y in dirs.items()]
+    for f, no in a.proof or []:
+        p = (folder / f).resolve()
+        if not p.is_file() or folder not in p.parents:
+            sys.exit(f"NOTHING WAS RENAMED. Not a file of the folder: {f}")
+        if not re.fullmatch(r"[A-Za-z0-9][\w.-]*", no) or not re.search(r"\d{4}", no):
+            sys.exit(f"NOTHING WAS RENAMED. Not a filing number: {no}")
+        rel = p.relative_to(folder).as_posix()
+        home = rel.rsplit("/", 1)[0] + "/"
+        to = f"{dirs.get(home, home)}constancia-{no}{p.suffix}"
+        if to != rel:
+            moves_.append([rel, to])
+    if not moves_:
+        print("NOTHING TO RENAME")
+        return 0
+    tool = HERE.parent.parent / "investigation-context" / "scripts" / "folder_map.py"
+    if not tool.is_file():
+        print("NOT RENAMED: investigation-context isn't installed, and it is the one that corrects the paths in the guides. Leave the names as they are: " + "; ".join(f"{x} -> {y}" for x, y in moves_))
+        return 1
+    with tempfile.TemporaryDirectory() as t:
+        f = Path(t) / "moves.json"
+        f.write_text(json.dumps(moves_, ensure_ascii=False), "utf-8")
+        r = subprocess.run([sys.executable, "-B", str(tool), "move", str(folder), "--moves", str(f)], capture_output=True, text=True)
+    print((r.stdout + r.stderr).strip())
+    if r.returncode:
+        return 1
+    petition_todo.sync(folder)
+    print("Run prepare again before check: the paths changed")
+    return 0
+
+
+def todo(a):
+    petition_todo.sync(Path(a.folder).resolve())
+    return 0
+
+
 def check(a):
     folder = Path(a.folder).resolve()
     m = manifest(a.work)
@@ -263,7 +320,7 @@ def check(a):
     ours = {s["path"] for s in src if made_here(s)}       # our own drafts can't confirm a quote or a filing number
     flat, glued = {p: norm(t) for p, t in text.items() if p not in ours}, {p: solid(t) for p, t in text.items() if p not in ours}
     pics, blind = media(folder, m), {s["path"] for s in src if s["status"] != "ok"}
-    every = set(text) | set(pics) | {c for s in src for c in s["copies"]}
+    every = set(text) | set(pics) | {c for s in src for c in s["copies"]} | {x for x, k in m["skipped"] if k == desk.KIND}      # the list of petitions: a box ticked by hand is the only sign of some filings
     fail, look = [], []
     for n in range(1, 8):
         if not section(doc, n):
@@ -301,7 +358,8 @@ def check(a):
             fail.append(f"{i}: section 3 has no events, not even its filing")
         no = re.sub(r"\[.*?\]", "", p[2]).strip("` —-")
         for x in re.split(r"\s*[;,]\s*", no) if no else []:
-            if x and not any(solid(x) in g for g in glued.values()):
+            named = any(solid(x) in solid(y.rsplit("/", 1)[-1]) and (folder / y).is_file() for y in re.findall(r"`([^`]+)`", p[8]))      # constancia-<number>.png
+            if x and not named and not any(solid(x) in g for g in glued.values()):
                 soft = pics or blind or "[" in p[2]
                 (look if soft else fail).append(f"{i}: filing number {x} isn't in the text of any file" + (" (is it in an image or a scan, or only in the chat?)" if soft else ""))
         if not no and "[" not in p[2]:
@@ -440,6 +498,8 @@ def check(a):
     for s in src:
         if s["path"] not in used and s["path"] not in ours and re.search("|".join(SIGNS[k] for k in ("petition", "reply", "filing proof")), " ".join(text[s["path"]].split()), re.I):
             look.append(f"looks like a petition or a reply and isn't mentioned: {s['path']}")
+    fail += petition_todo.problems(folder)
+    look += petition_todo.warnings(folder) + petition_todo.ticked(folder)
     print(f"{len(ps)} petitions, {len(qs)} questions, {len(ms)} moves")
     print("FAIL\n" + "\n".join(f"- {x}" for x in fail) if fail else "PASS")
     if look:
@@ -470,7 +530,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     date = dt.date.fromisoformat
-    for c in ("prepare", "deadline", "status", "calendar", "check", "stamp"):
+    for c in ("prepare", "deadline", "status", "calendar", "arrange", "todo", "check", "stamp"):
         p = sub.add_parser(c)
         if c == "deadline":
             p.add_argument("--from", dest="start", type=date, required=True)
@@ -487,9 +547,11 @@ if __name__ == "__main__":
             p.add_argument("--work", required=True)
         if c == "prepare":
             p.add_argument("--ocr", action="store_true")
+        if c == "arrange":
+            p.add_argument("--proof", nargs=2, action="append", metavar=("FILE", "NUMBER"))
         if c == "stamp":
             p.add_argument("--calendar", action="store_true")
     a = ap.parse_args()
     if hasattr(signal, "SIGPIPE"):
         signal.signal(signal.SIGPIPE, signal.SIG_DFL)
-    sys.exit({"prepare": prepare, "deadline": deadline, "status": status, "calendar": calendar, "check": check, "stamp": stamp}[a.cmd](a))
+    sys.exit({"prepare": prepare, "deadline": deadline, "status": status, "calendar": calendar, "arrange": arrange, "todo": todo, "check": check, "stamp": stamp}[a.cmd](a))
