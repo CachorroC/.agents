@@ -244,6 +244,7 @@ python3 <skill-dir>/scripts/tracker_tools.py arrange "<folder>" --proof "derecho
 - Write the row first, with the letter's path in *Files*: that is how it knows that `D7` is `P27`. It corrects the paths in all the guides.
 - Repeat `--proof` for each one, and leave it out if there is none. Give it only a file that you opened, with the number read in it. Never rename a reply, an annex or anything else.
 - It doesn't need permission, but tell the user each old and new name.
+- `arrange` doesn't name reply folders. They are `respuestas_de_entidades/<INSTITUTION>/<P##_petition-filing-number_subject>/`: the number in a reply folder is the petition's own filing number, the one in `PETITIONS.md`, never the number of the entity's reply: it exists before any reply and doesn't change if a second one arrives. If it isn't known, write `sin-radicado`. The reply keeps its own file name.
 - `NOTHING WAS MOVED` or `NOTHING WAS RENAMED`: read why. If the destination exists, compare both and ask the user; don't delete either.
 - `NOT RENAMED`: `investigation-context` isn't installed. Leave the names as they are, and don't do it by hand.
 - If something was renamed, run `prepare` again before `check`, and write the new paths in the log.

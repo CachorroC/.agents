@@ -21,7 +21,7 @@ NAMES = """## Cómo se nombran las carpetas
 - `P##` es el número de la petición en `PETITIONS.md`. Una carta sin número todavía lleva el de su borrador (`D7`) y cambia al radicarse.
 - `nueva`: tema nuevo. `sigue-P03`: la propia carta dice que continúa la petición P03.
 - Dentro de cada carpeta: `peticion.docx`, `peticion.pdf`, `constancia-<radicado>.png` y `anexos/`.
-- La respuesta va en `respuestas_de_entidades/entidad/P##_<radicado>_tema/`."""
+- La respuesta va en `respuestas_de_entidades/entidad/P##_<radicado>_tema/`. Ese radicado es el de la petición, no el de la respuesta."""
 FOLDER = re.compile(r"(P\d{2,}|D\d+)_(?:(?:nueva|sigue((?:-P\d{2,})+))(?:_|$))?(.*)")
 LINE = re.compile(r"- \[([ xX])\] \*\*(.+?)\*\* \(`([^`]+)`(?:, ([^)]*))?\)\.?[ \t]*(.*)")
 HEAD = re.compile(r"Seguimiento de \*\*\d+ derechos? de petición\*\*[^\n:]*: (?:\*\*)?(\d+)[^\n]*?radicados?(?:\*\*)? y (?:\*\*)?(\d+) sin radicar(?:\*\*)?(?P<more> \([^)\n]*\))?\.?|Todavía no hay cartas escritas\.")

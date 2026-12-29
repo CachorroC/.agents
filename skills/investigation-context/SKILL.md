@@ -17,7 +17,7 @@ Every investigation has the same folders:
 derechos_de_peticion/          petitions, filed or not
   <INSTITUTION>/<P07_subject>/   peticion.docx, the proof of filing and anexos/ (copies of the files it attaches)
 respuestas_de_entidades/       what the institutions answered
-  <INSTITUTION>/<P03_filing-number_subject>/   the reply and its annexes together, datasets included
+  <INSTITUTION>/<P03_petition-filing-number_subject>/   the reply and its annexes together, datasets included
 media/
   fotos/                       photographs
   videos/                      video, except recorded interviews
@@ -46,7 +46,7 @@ python3 <skill-dir>/scripts/folder_map.py tidy "<folder>"
 
 It changes nothing. It lists the folders that are missing, the loose files with a suggestion, the folders with another name (`fotos/` → `media/fotos/`), and the petitions already filed whose folder still has the draft number (`D7_` → `P27_`). If it says `IN ORDER`, create any missing folder with `mkdir -p` and go to the scan without comment. Otherwise:
 
-1. **Decide where each file goes.** The suggestions come from the extension, so check them: a dataset or a photo may have arrived with a reply. For each `?`, open the file and read enough to know what it is. Classify by what a document is and how it arrived, not by its subject: a technical report annexed to a reply goes with the reply. For a petition or a reply, use the folder of its institution if it exists, and the `P##` of `PETITIONS.md`. Create no other folders: if nothing fits, ask the user and give them options as of where the file should be saved. 
+1. **Decide where each file goes.** The suggestions come from the extension, so check them: a dataset or a photo may have arrived with a reply. For each `?`, open the file and read enough to know what it is. Classify by what a document is and how it arrived, not by its subject: a technical report annexed to a reply goes with the reply. For a petition or a reply, use the folder of its institution if it exists, and the `P##` of `PETITIONS.md`. In `respuestas_de_entidades/`, the number in a reply folder is the petition's own filing number, the one in `PETITIONS.md`, never the number of the entity's reply: it exists before any reply and doesn't change if a second one arrives. If it isn't known, write `sin-radicado`. Create no other folders: if nothing fits, ask the user and give them options as of where the file should be saved. 
 2. **Ask what the files don't settle**, such as whether an audio is an interview or a soundscape, or which reply an Excel came with.
 3. **Show one table and wait for a yes**: file or folder, destination, why. Group files that go together. If the name of a file would reveal a protected source, say so.
 4. **Move what was approved.** Write it as a list in `<temp-dir>/moves.json`, `[["ley-99.pdf", "leyes_y_sentencias/"], ["fotos/", "media/fotos/"]]`, and run it with `--dry-run` first:

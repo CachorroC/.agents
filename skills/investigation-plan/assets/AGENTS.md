@@ -114,7 +114,7 @@ derechos_de_peticion/          petitions, filed or not
   <INSTITUTION>/<P07_nueva_subject>/ or <P07_sigue-P03_subject>/
                                  peticion.docx, peticion.pdf, constancia-<filing-number>.png and anexos/ (copies of the files it attaches)
 respuestas_de_entidades/       what the institutions answered
-  <INSTITUTION>/<P03_filing-number_subject>/   the reply and its annexes together, datasets included
+  <INSTITUTION>/<P03_petition-filing-number_subject>/   the reply and its annexes together, datasets included
 media/
   fotos/                       photographs (not in git)
   videos/                      video, except recorded interviews (not in git)
@@ -137,6 +137,7 @@ species/                       dated copies of the botanical lists, kept by spec
 
 - Classify a file by what it is and how it arrived, not by its subject: a report annexed to a reply stays with the reply.
 - `nueva` is a new subject; `sigue-P03`, a letter that follows petition P03.
+- In `respuestas_de_entidades/`, the number in a reply folder is the petition's own filing number, the one in `PETITIONS.md`, never the number of the entity's reply: it exists before any reply and doesn't change if a second one arrives. If it isn't known, write `sin-radicado`.
 - `D7_` is a petition not filed yet; `investigation-petitions-tracker` changes it to `P27_` when it records the filing.
 - If nothing fits, leave the file in the root and ask. Don't create other folders.
 
