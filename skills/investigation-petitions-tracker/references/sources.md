@@ -54,7 +54,7 @@ A transfer to another district entity usually stays in the portal; one to a nati
 
 ## 5. Google Calendar
 
-The user wants the deadlines in their calendar, and sees them before they are created.
+The user wants the deadlines in their calendar, and sees them before they are created. Use the /mcp for google calendar.
 
 ```bash
 python3 <skill-dir>/scripts/tracker_tools.py calendar "<folder>"
