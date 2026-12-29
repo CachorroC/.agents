@@ -45,7 +45,7 @@ It isn't a straight line. The draft shows what is missing, and that sends you ba
 | `investigation-fieldwork` | Prepare the sheet for a site visit; afterwards, turn notes, photos and readings into data | `PLAN.md`; then the notes | `FIELDWORK.md`, `fieldwork/data/` |
 | `investigation-secop` | Rebuild a public contract: bidders, contractor, additions, supervision, what was delivered | A contract or process number, or its documents | `SECOP.md`, `secop/` |
 | `investigation-data` | Clean and document tables, and calculate every figure that will be published | A table in `data/raw/`, a reply or a PDF | `DATA.md`, the rest of `data/` |
-| `species-check` | Say whether each plant is native, introduced or invasive, with the source | A list of plants, or one name | `SPECIES.md`, `species/` |
+| `species-check` | Say whether each plant or animal is native, introduced, invasive or threatened, with the source, and which ones belong in `PLAN.md` | The documents that name species, or one name | `SPECIES.md`, `species/` |
 | `investigation-context` | Put the folder in order and summarise every source | Files in the folder | `CONTEXT.md`, the status block of `README.md` |
 | `investigation-draft` | Answer the question, write the story and design the visuals | `PLAN.md` and an up-to-date `CONTEXT.md` | `DRAFT.md` |
 | `investigation-factcheck` | Test each claim against the original files, and list who is owed a right of reply | `DRAFT.md` | `FACTCHECK.md` |
@@ -55,7 +55,7 @@ Easily confused:
 
 - **builder or tracker**: the builder writes letters, the tracker follows them. The tracker decides that an insistencia is needed, and the builder writes it.
 - **context or data**: context says what each file contains. A total, rate or ranking to be published comes from data.
-- **secop or species**: what plants a contract asked for is secop; whether they are native is species.
+- **secop or species**: what plants a contract asked for is secop; whether a plant or an animal is native is species.
 - **draft or publish**: the draft shows its evidence; the post is for readers.
 
 ## 4. When something happens
@@ -75,9 +75,10 @@ Save the new file in its folder (section 6), then run the skills in this order.
 | There is a recording or a transcript | Recording to `interviews/raw/`, transcript to `interviews/transcripts/` → `investigation-interviews` → `investigation-context` |
 | There is a site visit coming up | `investigation-fieldwork` |
 | Back from a visit with notes, photos or readings | `investigation-fieldwork` → `investigation-context` |
-| A contract, process or contractor came up | `investigation-secop` → `species-check` if it lists plants → `investigation-context` |
+| A contract, process or contractor came up | `investigation-secop` → `species-check` if it lists plants or animals → `investigation-context` |
 | A CSV, Excel or table arrived | `investigation-data` → `investigation-context` |
-| A plant has to be identified as native or invasive | `species-check` |
+| A plant or animal has to be identified as native, invasive or threatened | `species-check` |
+| `PLAN.md` changed, or a file names new species | `species-check` |
 | A study, law, article or note was added, or there are loose files | `investigation-context` |
 | Someone asks "what do we have?" or "what is missing?" | Read `CONTEXT.md` (section 10) and `TODO.md` |
 | There is enough to tell the story | `investigation-context` → `investigation-draft` → `investigation-factcheck` |
@@ -99,7 +100,7 @@ Save the new file in its folder (section 6), then run the skills in this order.
 | `FIELDWORK.md` | Sites (`L01`), visits (`V01`), records (`R001`), and what wasn't recorded | `investigation-fieldwork` |
 | `SECOP.md` | Contracts (`K01`), bidders, additions, supervision | `investigation-secop` |
 | `DATA.md` | Datasets (`D01`), meaning of the columns, decisions (`J01`), figures (`N01`) | `investigation-data` |
-| `SPECIES.md` | Plants (`SP01`): origin, area, invasive status | `species-check` |
+| `SPECIES.md` | Plants and animals (`SP01`): in the plan or not, origin, area, invasive, threatened | `species-check` |
 | `DRAFT.md` | The story with its evidence, and what is still open | `investigation-draft` |
 | `FACTCHECK.md` | A verdict per claim, and who is owed a right of reply | `investigation-factcheck` |
 | `POST.md` | The package for publication. It doesn't mean that the story is approved or online | `investigation-publish` |
@@ -138,7 +139,7 @@ documentos_tecnicos/           studies, reports, manuals, guides and plans that 
 leyes_y_sentencias/            laws, decrees, acuerdos, resolutions, court rulings
 notas/                         the journalist's own notes and ideas
 secop/                         dated copies of SECOP (.json); contract documents in documentos/<contract>/
-species/                       dated copies of the botanical lists, kept by species-check
+species/                       dated copies of the lists of species, kept by species-check
 ```
 
 - Classify a file by what it is and how it arrived, not by its subject: a report annexed to a reply stays with the reply.
