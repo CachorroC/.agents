@@ -36,20 +36,21 @@ It isn't a straight line. The draft shows what is missing, and that sends you ba
 
 ## 3. Which skill to use
 
-| Skill | Use it to | Needs | Keeps |
-|---|---|---|---|
-| `investigation-plan` | Set up the folder. Search the web for what is already public. Define question, angles, sources, methods and multimedia. Change the plan when the question or the scope changes | The subject and the objective | `PLAN.md`, `README.md`, `news_and_web_pages/search/` |
-| `investigation-petitions-builder` | Decide what to ask the State, and write the derechos de petición, insistencias and recursos as Word files | `PLAN.md` | `REQUESTS.md`, `derechos_de_peticion/` and its `TODO.md` |
-| `investigation-petitions-tracker` | Follow what was filed: deadlines, transfers, extensions, replies and evasions | A proof of filing, a radicado or a reply | `PETITIONS.md`, `derechos_de_peticion/TODO.md` |
-| `investigation-interviews` | Write question guides before an interview; afterwards, code the transcript and set out contradictions | `PLAN.md`; then a transcript | `INTERVIEWS.md` |
-| `investigation-fieldwork` | Prepare the sheet for a site visit; afterwards, turn notes, photos and readings into data | `PLAN.md`; then the notes | `FIELDWORK.md`, `fieldwork/data/` |
-| `investigation-secop` | Rebuild a public contract: bidders, contractor, additions, supervision, what was delivered | A contract or process number, or its documents | `SECOP.md`, `secop/` |
-| `investigation-data` | Clean and document tables, and calculate every figure that will be published | A table in `data/raw/`, a reply or a PDF | `DATA.md`, the rest of `data/` |
-| `species-check` | Say whether each plant or animal is native, introduced, invasive or threatened, with the source, and which ones belong in `PLAN.md` | The documents that name species, or one name | `SPECIES.md`, `species/` |
-| `investigation-context` | Put the folder in order and summarise every source | Files in the folder | `CONTEXT.md`, the status block of `README.md` |
-| `investigation-draft` | Answer the question, write the story and design the visuals | `PLAN.md` and an up-to-date `CONTEXT.md` | `DRAFT.md` |
-| `investigation-factcheck` | Test each claim against the original files, and list who is owed a right of reply | `DRAFT.md` | `FACTCHECK.md` |
-| `investigation-publish` | Prepare headline, summary, captions, credits and sources for publication | `DRAFT.md` and `FACTCHECK.md` | `POST.md` |
+| Skill                             | Use it to                                                                                                                           | Needs                                          | Keeps                                                    |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------- |
+| `investigation-plan`              | Set up the folder. Define question, angles, sources, methods and multimedia. Change the plan when the question or the scope changes | The subject and the objective                  | `PLAN.md`, `README.md`                                   |
+| `investigation-todo`              | Turn the plan into tasks, tick what is finished, add what follows, and say what to do next                                          | `PLAN.md`                                      | `TODO.md`                                                |
+| `investigation-petitions-builder` | Decide what to ask the State, and write the derechos de petición, insistencias and recursos as Word files                           | `PLAN.md`                                      | `REQUESTS.md`, `derechos_de_peticion/` and its `TODO.md` |
+| `investigation-petitions-tracker` | Follow what was filed: deadlines, transfers, extensions, replies and evasions                                                       | A proof of filing, a radicado or a reply       | `PETITIONS.md`, `derechos_de_peticion/TODO.md`           |
+| `investigation-interviews`        | Write question guides before an interview; afterwards, code the transcript and set out contradictions                               | `PLAN.md`; then a transcript                   | `INTERVIEWS.md`                                          |
+| `investigation-fieldwork`         | Prepare the sheet for a site visit; afterwards, turn notes, photos and readings into data                                           | `PLAN.md`; then the notes                      | `FIELDWORK.md`, `fieldwork/data/`                        |
+| `investigation-secop`             | Rebuild a public contract: bidders, contractor, additions, supervision, what was delivered                                          | A contract or process number, or its documents | `SECOP.md`, `secop/`                                     |
+| `investigation-data`              | Clean and document tables, and calculate every figure that will be published                                                        | A table in `data/raw/`, a reply or a PDF       | `DATA.md`, the rest of `data/`                           |
+| `species-check`                   | Say whether each plant is native, introduced or invasive, with the source                                                           | A list of plants, or one name                  | `SPECIES.md`, `species/`                                 |
+| `investigation-context`           | Put the folder in order and summarise every source                                                                                  | Files in the folder                            | `CONTEXT.md`, the status block of `README.md`            |
+| `investigation-draft`             | Answer the question, write the story and design the visuals                                                                         | `PLAN.md` and an up-to-date `CONTEXT.md`       | `DRAFT.md`                                               |
+| `investigation-factcheck`         | Test each claim against the original files, and list who is owed a right of reply                                                   | `DRAFT.md`                                     | `FACTCHECK.md`                                           |
+| `investigation-publish`           | Prepare headline, summary, captions, credits and sources for publication                                                            | `DRAFT.md` and `FACTCHECK.md`                  | `POST.md`                                                |
 
 Easily confused:
 
@@ -62,52 +63,50 @@ Easily confused:
 
 Save the new file in its folder (section 6), then run the skills in this order.
 
-| What happened | Run |
-|---|---|
-| The question, focus or scope changed | `investigation-plan` → `investigation-context` |
-| Something new may have been published | `investigation-plan`, asking it to search for what is new → `investigation-context` |
-| There are finds in `news_and_web_pages/search/` | `investigation-context` |
-| Something has to be asked to an institution | `investigation-petitions-builder` |
-| A petition was filed | Save the proof of filing next to it → `investigation-petitions-tracker` |
-| A reply, extension or transfer arrived | `investigation-petitions-tracker` → `investigation-data` if it brings tables → `investigation-context` |
-| A term may have run out | `investigation-petitions-tracker` → `investigation-petitions-builder` if a letter is needed |
-| There is an interview coming up | `investigation-interviews` |
-| There is a recording or a transcript | Recording to `interviews/raw/`, transcript to `interviews/transcripts/` → `investigation-interviews` → `investigation-context` |
-| There is a site visit coming up | `investigation-fieldwork` |
-| Back from a visit with notes, photos or readings | `investigation-fieldwork` → `investigation-context` |
-| A contract, process or contractor came up | `investigation-secop` → `species-check` if it lists plants or animals → `investigation-context` |
-| A CSV, Excel or table arrived | `investigation-data` → `investigation-context` |
-| A plant or animal has to be identified as native, invasive or threatened | `species-check` |
-| `PLAN.md` changed, or a file names new species | `species-check` |
-| A study, law, article or note was added, or there are loose files | `investigation-context` |
-| Someone asks "what do we have?" or "what is missing?" | Read `CONTEXT.md` (section 10) and `TODO.md` |
-| There is enough to tell the story | `investigation-context` → `investigation-draft` → `investigation-factcheck` |
-| An entity answered its right of reply | Save it → `investigation-context` → `investigation-draft` → `investigation-factcheck` |
-| "Is it ready to publish?" | `investigation-factcheck` → `investigation-publish` |
+| What happened                                                     | Run                                                                                                                            |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| The plan was just written                                         | `investigation-todo`                                                                                                           |
+| The question, focus or scope changed                              | `investigation-plan` → `investigation-context` → `investigation-todo`                                                          |
+| Something was finished, or someone asks "what is next?"           | `investigation-todo`                                                                                                           |
+| Something has to be asked to an institution                       | `investigation-petitions-builder`                                                                                              |
+| A petition was filed                                              | Save the proof of filing next to it → `investigation-petitions-tracker`                                                        |
+| A reply, extension or transfer arrived                            | `investigation-petitions-tracker` → `investigation-data` if it brings tables → `investigation-context`                         |
+| A term may have run out                                           | `investigation-petitions-tracker` → `investigation-petitions-builder` if a letter is needed                                    |
+| There is an interview coming up                                   | `investigation-interviews`                                                                                                     |
+| There is a recording or a transcript                              | Recording to `interviews/raw/`, transcript to `interviews/transcripts/` → `investigation-interviews` → `investigation-context` |
+| There is a site visit coming up                                   | `investigation-fieldwork`                                                                                                      |
+| Back from a visit with notes, photos or readings                  | `investigation-fieldwork` → `investigation-context`                                                                            |
+| A contract, process or contractor came up                         | `investigation-secop` → `species-check` if it lists plants → `investigation-context`                                           |
+| A CSV, Excel or table arrived                                     | `investigation-data` → `investigation-context`                                                                                 |
+| A plant has to be identified as native or invasive                | `species-check`                                                                                                                |
+| A study, law, article or note was added, or there are loose files | `investigation-context`                                                                                                        |
+| Someone asks "what do we have?" or "what is missing?"             | Read `CONTEXT.md` (section 10) and `TODO.md`                                                                                   |
+| There is enough to tell the story                                 | `investigation-context` → `investigation-draft` → `investigation-factcheck`                                                    |
+| An entity answered its right of reply                             | Save it → `investigation-context` → `investigation-draft` → `investigation-factcheck`                                          |
+| "Is it ready to publish?"                                         | `investigation-factcheck` → `investigation-publish`                                                                            |
 
 ## 5. The files in the root
 
 **They are guides, not evidence.** They were made from the files in the folders, so citing one is citing a summary. Follow it to the original file and cite that.
 
-| File | What it says | Kept by |
-|---|---|---|
-| `README.md` | What the investigation is, for people | `investigation-plan`; its status block, `investigation-context` |
-| `PLAN.md` | Question, hypothesis, angle, sources, methods. Its hypotheses are guesses | `investigation-plan` |
-| `CONTEXT.md` | What each source says (`S01`), conflicts and gaps | `investigation-context` |
-| `REQUESTS.md` | What is still to be asked, and letters being written. Nothing here has been asked yet | `investigation-petitions-builder` |
-| `PETITIONS.md` | What was filed (`P01`), its deadline, and what was answered or evaded | `investigation-petitions-tracker` |
-| `INTERVIEWS.md` | Guides, interviews (`E01`), quotes with their minute (`Q001`), contradictions, conditions of use | `investigation-interviews` |
-| `FIELDWORK.md` | Sites (`L01`), visits (`V01`), records (`R001`), and what wasn't recorded | `investigation-fieldwork` |
-| `SECOP.md` | Contracts (`K01`), bidders, additions, supervision | `investigation-secop` |
-| `DATA.md` | Datasets (`D01`), meaning of the columns, decisions (`J01`), figures (`N01`) | `investigation-data` |
-| `SPECIES.md` | Plants and animals (`SP01`): in the plan or not, origin, area, invasive, threatened | `species-check` |
-| `DRAFT.md` | The story with its evidence, and what is still open | `investigation-draft` |
-| `FACTCHECK.md` | A verdict per claim, and who is owed a right of reply | `investigation-factcheck` |
-| `POST.md` | The package for publication. It doesn't mean that the story is approved or online | `investigation-publish` |
-| `news_and_web_pages/search/SEARCH.md` | What the web search found (`W01`), its origin, and what isn't public | `investigation-plan`; the status of each find, `investigation-context` |
-| `TODO.md` | What is left to do | Everyone |
-| `derechos_de_peticion/TODO.md` | The list of letters: a ticked box means that it was filed. The journalist can tick one by hand | `investigation-petitions-builder` adds the letters, `investigation-petitions-tracker` what happens to them |
-| `AGENTS.md`, `CLAUDE.md` | How to work here. `CLAUDE.md` only loads this file | The journalist |
+| File                           | What it says                                                                                     | Kept by                                                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `README.md`                    | What the investigation is, for people                                                            | `investigation-plan`; its status block, `investigation-context`                                            |
+| `PLAN.md`                      | Question, hypothesis, angle, sources, methods. Its hypotheses are guesses                        | `investigation-plan`                                                                                       |
+| `CONTEXT.md`                   | What each source says (`S01`), conflicts and gaps                                                | `investigation-context`                                                                                    |
+| `REQUESTS.md`                  | What is still to be asked, and letters being written. Nothing here has been asked yet            | `investigation-petitions-builder`                                                                          |
+| `PETITIONS.md`                 | What was filed (`P01`), its deadline, and what was answered or evaded                            | `investigation-petitions-tracker`                                                                          |
+| `INTERVIEWS.md`                | Guides, interviews (`E01`), quotes with their minute (`Q001`), contradictions, conditions of use | `investigation-interviews`                                                                                 |
+| `FIELDWORK.md`                 | Sites (`L01`), visits (`V01`), records (`R001`), and what wasn't recorded                        | `investigation-fieldwork`                                                                                  |
+| `SECOP.md`                     | Contracts (`K01`), bidders, additions, supervision                                               | `investigation-secop`                                                                                      |
+| `DATA.md`                      | Datasets (`D01`), meaning of the columns, decisions (`J01`), figures (`N01`)                     | `investigation-data`                                                                                       |
+| `SPECIES.md`                   | Plants (`SP01`): origin, area, invasive status                                                   | `species-check`                                                                                            |
+| `DRAFT.md`                     | The story with its evidence, and what is still open                                              | `investigation-draft`                                                                                      |
+| `FACTCHECK.md`                 | A verdict per claim, and who is owed a right of reply                                            | `investigation-factcheck`                                                                                  |
+| `POST.md`                      | The package for publication. It doesn't mean that the story is approved or online                | `investigation-publish`                                                                                    |
+| `TODO.md`                      | What is left to do, and what to do next                                                          | Everyone; `investigation-todo` brings it up to date                                                        |
+| `derechos_de_peticion/TODO.md` | The list of letters: a ticked box means that it was filed. The journalist can tick one by hand   | `investigation-petitions-builder` adds the letters, `investigation-petitions-tracker` what happens to them |
+| `AGENTS.md`, `CLAUDE.md`       | How to work here. `CLAUDE.md` only loads this file                                               | The journalist                                                                                             |
 
 A guide exists only when its skill has run. Each one is edited by its own skill, because it keeps a hidden record at the end of the file that must match the text. The journalist can edit any of them by hand.
 
@@ -190,6 +189,7 @@ Look for the task before adding it, and update it if it is there.
 - [ ] **<Title>** (`TODO-a3f1`) — what is pending - `path/to/file.ext:line` (if it applies)
   - **Priority:** P0 | P1 | P2 | P3
   - **Status:** open | in-progress | blocked
+  - **Deadline:** YYYY-MM-DD (<where the date comes from>) (if it has one)
   - **Added:** YYYY-MM-DD by <who or which skill>
   - **Proposed approach:** how to do it, and with which skill
   - **Context:** what it depends on, files, open questions
@@ -197,4 +197,4 @@ Look for the task before adding it, and update it if it is there.
 
 When it is done, don't delete it: tick the box and add `**Resolved:** YYYY-MM-DD — <what changed>`. Move the ticked ones to `## Done`, at the end, when the list gets long.
 
-Petition deadlines live in `PETITIONS.md`, and the gaps of each guide in that guide. Don't copy them here.
+Deadlines are copied here with the guide they come from (`PETITIONS.md` P02), and the guide is the one that counts. `investigation-todo` refreshes them in each run. The gaps of each guide stay in that guide, unless someone has to act on them.
