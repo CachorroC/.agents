@@ -2,7 +2,7 @@
 
 Four places: the folder, Gmail, the portal and what the journalist says. The same event can turn up in several; record it once, with the best proof.
 
-Contents: 1 What each source proves · 2 Gmail · 3 The portal · 4 The chat · 5 Google Calendar
+Contents: 1 What each source proves · 2 Gmail · 3 The portal · 4 The chat · 5 Google Calendar · 6 Finding the Gmail and Calendar tools
 
 ## 1. What each source proves
 
@@ -17,7 +17,7 @@ A date that comes only from the chat or an unsaved email goes with its mark (`20
 
 ## 2. Gmail
 
-If a Gmail tool is available, look for news of the petitions that are still alive: `prepare` prints their numbers. **Only read.** Never send, reply, label, archive or mark anything.
+Find the Gmail tool as section 6 explains, and look for news of the petitions that are still alive: `prepare` prints their numbers. **Only read.** Never send, reply, label, archive or mark anything.
 
 - Search the number in quotes (`"E-2026-104512"`): without them, the dash excludes words.
 - Then the entity and the time, because many replies come with another number: `(from:acueducto OR subject:radicado) after:2026/11/20 has:attachment`. Look also for the portal's notices, and in `in:spam`: a reply that nobody saw is still a reply, and its date counts.
@@ -27,7 +27,7 @@ If a Gmail tool is available, look for news of the petitions that are still aliv
 
 Tell the user what was found and offer to save it. With their yes, save the attachments as they are in `./<INSTITUTION>/respuestas/`, and the email as `2026-12-28-traslado-EAAB.md` with sender, date, subject and the whole text, unchanged, with this first line: `> Copy of an email, saved on <date>. Original in Gmail: <link>`. Leave out the journalist's personal data. Never save them in `anexos/`: the other skills take what is there for copies. Then run `prepare` again, so that they are read like any other file.
 
-Without a Gmail tool, say in one line that the mail wasn't checked.
+If section 6 finds no Gmail tool, say in one line that the mail wasn't checked, why, and how to fix it.
 
 ## 3. The portal: Bogotá te escucha
 
@@ -54,7 +54,7 @@ A transfer to another district entity usually stays in the portal; one to a nati
 
 ## 5. Google Calendar
 
-The user wants the deadlines in their calendar, and sees them before they are created. Use the /mcp for google calendar.
+The user wants the deadlines in their calendar, and sees them before they are created. Use the Google Calendar connector: section 6 says how to find its tools.
 
 ```bash
 python3 <skill-dir>/scripts/tracker_tools.py calendar "<folder>"
@@ -68,6 +68,28 @@ Run it after `check` passes. It compares the open deadlines with the events of t
 2. With their yes, and for each one, look first for an event whose description has that `key` (search for it, or list the events of the day): if it exists, update it instead of creating another.
 3. Create it as an all-day event on `date` (the end is the next day), with the `title`, shown as free, no guests, and reminders 3 days and 1 day before. In the description, the filing number and, on its own line, the `key`. Neither the questions nor what is being investigated: calendars get shared.
 4. For `MOVE` and `DELETE`, touch only the event that has the key. If it isn't there, the user removed it: ask before creating it again.
-5. If all of it worked, close the run with `stamp --calendar`. If it was only in part, or the user said no, use `stamp` alone, and the next run will offer them again. If the user doesn't want events for this investigation, write `Calendar: not wanted (<date>)` in section 6 and stop offering.
+5. If all of it worked, close the run with `stamp --calendar`. If it was only in part, or the user said no, use `stamp` alone, and the next run will offer them again. If the user doesn't want events for this investigation, write `Calendar: not wanted (<date>)` in section 6 of `PETITIONS.md` and stop offering.
 
-A task that runs with nobody there creates no events: it lists them and leaves them for the next run. Without a calendar tool, give the dates in the summary.
+A task that runs with nobody there creates no events: it lists them and leaves them for the next run. If section 6 finds no calendar tool, give the dates in the summary, with the reason and how to fix it, and use `stamp` without `--calendar`, so that the next run offers them again.
+
+## 6. Finding the Gmail and Calendar tools
+
+They come from the user's claude.ai connectors, and are normally named `mcp__claude_ai_Google_Calendar__...` and `mcp__claude_ai_Gmail__...`. They are often deferred: they work, but only after they are loaded. So **search before saying that one is missing**: with ToolSearch, `google calendar` and then `gmail`. Go by what the search returns, since the names can change, and read each tool's parameters before using it.
+
+If the search finds nothing, look for the reason with these two commands, which change nothing:
+
+```bash
+claude mcp list
+tr '\0' '\n' < /proc/$CLAUDE_PID/environ | cut -d= -f1 | grep -x CLAUDE_CODE_OAUTH_TOKEN
+```
+
+The second prints only the name of the variable, if the session has it. Never print its value. Don't check it with `echo`: Claude Code hides it from the shell, so it looks unset when it isn't. For the same reason `claude mcp list` can say `Connected` in a session that has no connectors.
+
+| What they show | Tell the user |
+| --- | --- |
+| The variable is set | It keeps every claude.ai connector out of the session. Remove it where it is defined (usually `~/.zshrc`), then close and reopen the terminal and VS Code completely |
+| `Needs authentication` | Sign in to that connector with `/mcp` |
+| The connector isn't in the list | Add it in the connector settings of claude.ai, and open a new session |
+| `Connected`, and the variable isn't set | Open a new session and run the skill again |
+
+Go on with the rest of the run. Don't change the user's configuration, and don't open Gmail or the calendar in a browser instead.
