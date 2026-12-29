@@ -12,7 +12,7 @@ from pathlib import Path
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 # the same list as MAP in investigation-context/scripts/folder_map.py, and the tree in assets/AGENTS.md
 MAP = ["derechos_de_peticion", "respuestas_de_entidades", "media/fotos", "media/videos", "media/audios", "media/maps", "data/raw", "interviews/raw", "interviews/transcripts",
-       "fieldwork", "news_and_web_pages", "documentos_tecnicos", "leyes_y_sentencias", "notas", "secop", "species"]
+       "fieldwork", "news_and_web_pages", "news_and_web_pages/search", "documentos_tecnicos", "leyes_y_sentencias", "notas", "secop", "species"]
 IGNORE = ["**/fotos/", "**/videos/"]
 COPIES = ["AGENTS.md", "CLAUDE.md", "TODO.md"]
 CODE = ["package.json", "pyproject.toml", "Cargo.toml", "go.mod", "SKILL.md"]

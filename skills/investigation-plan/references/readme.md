@@ -50,6 +50,8 @@ Institutions, communities, experts, companies: what each does here and why they 
 
 ## How we investigate it
 The phases in order, each with what it produces and what depends on it. Then a short paragraph for each method the plan uses:
+### Web research
+When it was done, on which questions, how many finds it left and what wasn't public. No findings.
 ### Petitions to the State
 What is asked, to whom and what for. Say which are only drafted: a petition that wasn't filed hasn't been asked.
 ### Interviews

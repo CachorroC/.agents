@@ -151,7 +151,7 @@ With the approved drafts dated:
 python3 <skill-dir>/scripts/request_tools.py docx "<folder>" --work "<temp-dir>"
 ```
 
-It fills in the user's template (which already has the name, cédula, address, signature, legal grounds and closing) in `derechos_de_peticion/<INSTITUTION>/<D#_nueva_subject>/` (or `<D#_sigue-P##_subject>`), saves it also as a PDF, copies the annexes, adds the letter to the list, and writes the path and the portal name in the draft.
+It fills in the user's template (which already has the name, cédula, address, signature, the declaration that the user is a journalist, legal grounds and closing) in `derechos_de_peticion/<INSTITUTION>/<D#_nueva_subject>/` (or `<D#_sigue-P##_subject>`), saves it also as a PDF, copies the annexes, adds the letter to the list, and writes the path and the portal name in the draft.
 
 | It prints                         | What to do                                                                                                                                                      |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |

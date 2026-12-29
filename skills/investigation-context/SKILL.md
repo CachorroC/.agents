@@ -1,6 +1,6 @@
 ---
 name: "investigation-context"
-description: Reads every document in a journalistic investigation or research folder and its subfolders (petitions and responses, datasets, archives, institutional documents, interviews, focus groups, notes) and writes one dense, source-cited CONTEXT.md, so later agents don't re-read the raw files. Follows PLAN.md if present. If CONTEXT.md already exists, updates it with new, changed or deleted files, reading only those. Identical copies are logged once. First puts the folder in order, finding loose files in the root and proposing where each goes. Use whenever the user asks to create, build, refresh or update a context file, says they added files to an investigation folder, wants a knowledge base or a docs folder summarized, or prepares a folder for other agents, even without saying "CONTEXT.md". Also in Spanish - "crea el contexto de la investigación", "resume la carpeta", "actualiza el CONTEXT.md", "agregué archivos nuevos", "arma la base de conocimiento", "organiza la carpeta".
+description: Reads every document in a journalistic investigation or research folder and its subfolders (petitions and responses, datasets, archives, institutional documents, interviews, focus groups, notes) and writes one dense, source-cited CONTEXT.md, so later agents don't re-read the raw files. Follows PLAN.md if present. If CONTEXT.md already exists, updates it with new, changed or deleted files, reading only those. Identical copies are logged once. First puts the folder in order: proposes where loose files and web search finds go. Use whenever the user asks to create, build, refresh or update a context file, says they added files to an investigation folder, wants a knowledge base or a docs folder summarized, or prepares a folder for other agents, even without saying "CONTEXT.md". Also in Spanish - "crea el contexto de la investigación", "resume la carpeta", "actualiza el CONTEXT.md", "agregué archivos nuevos", "arma la base de conocimiento", "organiza la carpeta", "clasifica lo que encontró la búsqueda".
 ---
 
 # Investigation context
@@ -30,7 +30,8 @@ interviews/
   raw/                         recordings of interviews and focus groups, and notes taken during them
   transcripts/                 their transcripts
 fieldwork/                     notes/ and data/ of the site visits, kept by investigation-fieldwork
-news_and_web_pages/            press articles, saved web pages, social media posts
+news_and_web_pages/            press articles, saved web pages, social media posts, subtitles of public videos
+  search/                      what the web search of investigation-plan found, still to sort. SEARCH.md is its log, set_aside/ what was discarded
 documentos_tecnicos/           studies, reports, manuals, guides and plans that didn't come with a reply or a contract
 leyes_y_sentencias/            laws, decrees, acuerdos, resolutions, court rulings
 notas/                         the journalist's own notes and ideas
@@ -44,9 +45,9 @@ Only the guides stay in the root: `PLAN.md`, `CONTEXT.md`, `PETITIONS.md`, `REQU
 python3 <skill-dir>/scripts/folder_map.py tidy "<folder>"
 ```
 
-It changes nothing. It lists the folders that are missing, the loose files with a suggestion, the folders with another name (`fotos/` → `media/fotos/`), and the petitions already filed whose folder still has the draft number (`D7_` → `P27_`). If it says `IN ORDER`, create any missing folder with `mkdir -p` and go to the scan without comment. Otherwise:
+It changes nothing. It lists the folders that are missing, the loose files with a suggestion, the folders with another name (`fotos/` → `media/fotos/`), and the petitions already filed whose folder still has the draft number (`D7_` → `P27_`), and the finds of the web search that are still to sort. If it says `IN ORDER`, create any missing folder with `mkdir -p` and go to the scan without comment. Otherwise:
 
-1. **Decide where each file goes.** The suggestions come from the extension, so check them: a dataset or a photo may have arrived with a reply. For each `?`, open the file and read enough to know what it is. Classify by what a document is and how it arrived, not by its subject: a technical report annexed to a reply goes with the reply. For a petition or a reply, use the folder of its institution if it exists, and the `P##` of `PETITIONS.md`. In `respuestas_de_entidades/`, the number in a reply folder is the petition's own filing number, the one in `PETITIONS.md`, never the number of the entity's reply: it exists before any reply and doesn't change if a second one arrives. If it isn't known, write `sin-radicado`. Create no other folders: if nothing fits, ask the user and give them options as of where the file should be saved. 
+1. **Decide where each file goes.** The finds of the web search have their own rules, below. The suggestions come from the extension, so check them: a dataset or a photo may have arrived with a reply. For each `?`, open the file and read enough to know what it is. Classify by what a document is and how it arrived, not by its subject: a technical report annexed to a reply goes with the reply. For a petition or a reply, use the folder of its institution if it exists, and the `P##` of `PETITIONS.md`. In `respuestas_de_entidades/`, the number in a reply folder is the petition's own filing number, the one in `PETITIONS.md`, never the number of the entity's reply: it exists before any reply and doesn't change if a second one arrives. If it isn't known, write `sin-radicado`. Create no other folders: if nothing fits, ask the user and give them options as of where the file should be saved. 
 2. **Ask what the files don't settle**, such as whether an audio is an interview or a soundscape, or which reply an Excel came with.
 3. **Show one table and wait for a yes**: file or folder, destination, why. Group files that go together. If the name of a file would reveal a protected source, say so.
 4. **Move what was approved.** Write it as a list in `<temp-dir>/moves.json`, `[["ley-99.pdf", "leyes_y_sentencias/"], ["fotos/", "media/fotos/"]]`, and run it with `--dry-run` first:
@@ -60,6 +61,23 @@ It moves files one by one, merging folders that exist, and corrects the old path
 If the user says no, or can't answer now, scan the folder as it is and list the pending moves in the report. Order is a convenience, and the context doesn't wait for it. Don't question files that are already in a folder of the map, unless the user asks.
 
 The move also refreshes the fingerprints by which each skill notices edits by hand. If it prints `FINGERPRINTS not refreshed`, tell the user that the skill of that guide may report rows as changed by hand when only their paths changed.
+
+**Finds of the web search.** `investigation-plan` sends agents to look for what is public. They leave it in `news_and_web_pages/search/`, with a row per file in `SEARCH.md`: `W01`, title, publisher, URL, dates, origin, what it is useful for, bearing on the hypothesis, suggested folder and status. The folder is only a suggestion: open each find, read it and decide what it is.
+
+| The find is | Goes to |
+|---|---|
+| A law, decree, acuerdo, resolution or ruling, in its own text | `leyes_y_sentencias/` |
+| A study, report, plan, audit or official document | `documentos_tecnicos/` |
+| A dataset or map data | `data/raw/`, and suggest `investigation-data` |
+| A contract document | `secop/documentos/<contract>/`, and suggest `investigation-secop` |
+| An article, web page or social media post, also when it is about a law or a report | `news_and_web_pages/` |
+| Subtitles of a public video | `news_and_web_pages/`. Never `interviews/transcripts/`, where it would pass for an interview of ours |
+| A finished map, a photograph | `media/maps/`, `media/fotos/` |
+| Irrelevant to the question, unreliable, an error page, or a repetition of another file | `news_and_web_pages/search/set_aside/`, with the reason |
+
+They go in the same table as the loose files and wait for the same yes. Add title and publisher, because the file name says little. Set a find aside for what it is, never because it contradicts the hypothesis: those are the ones the investigation needs most. In `moves.json` it takes a third value, the reason: `["news_and_web_pages/search/W03-x.html", "news_and_web_pages/search/set_aside/", "copies W01"]`. The move updates path and status in `SEARCH.md`. If you correct a date, an origin or a bearing after reading, change its cell by hand. Never delete a find: its row stops later searches from fetching it again.
+
+`SEARCH.md` and `set_aside/` aren't sources, and the scan skips them. In the index, describe a sorted find with its publisher, date, URL and the date it was consulted, from its row. What the log says was looked for and not found goes to section 10.
 
 **Scan.**
 
@@ -158,6 +176,7 @@ If `DATA.md` exists, its figures come first, and only what it lacks is calculate
 
 - **Cite every fact** with source and place: `[S03 p. 4]`, `[S07, sheet "2024"]`, `[S01, S05]`. Text files without pages can use a heading or timestamp.
 - **Attribute claims.** What an entity, company or interviewee says is a claim by them: "CAR says it made 14 visits [S03 p. 2]", not "CAR made 14 visits". Say when a second independent source supports or contradicts it.
+- **One origin, one source.** Articles, posts and pages that repeat the same press release, agency story or report don't corroborate each other. The *Origin* column of `SEARCH.md` says what was seen when saving them; check it in the text. Cite the original if it is in the folder.
 - **Quote exactly**, in quotation marks and in the original language, only where the wording matters. Everything else is paraphrase.
 - **Mark computed values** with the method: `[calc: mean of dbo_mg_l, 2024, n=48, excludes 3 "ND"] [S07]`.
 - **Conflicts:** give the most recently modified file's version as the working one, then record the other version, both sources and the difference in the conflicts section. A modified date can just mean the file was downloaded or copied again. When a document's own date or authority points the other way, say so, so the journalist can decide.
@@ -248,6 +267,6 @@ In a few lines, tell the user:
 - conflicts that need their decision
 - files that couldn't be read
 - gaps that matter most to the question
-- files moved to another folder, and those still out of place
+- files moved to another folder, and those still out of place; how many finds of the web search were filed, and which were set aside and why
 
 Agents only save tokens if they open CONTEXT.md first. `AGENTS.md` as `investigation-plan` creates it already says so, and a `CLAUDE.md` with `@AGENTS.md` loads it. If neither file points to `CONTEXT.md`, offer to add: "Read CONTEXT.md before opening any other file in this folder." Add it only if they agree. If there is no `AGENTS.md`, mention that `investigation-plan` can add it without touching what exists.

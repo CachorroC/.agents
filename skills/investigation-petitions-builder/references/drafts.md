@@ -12,7 +12,7 @@ Always in Spanish. Short, firm and polite: the reader is an official with a pile
 - **Only law from `legal.md`**, and only the articles that do some work in this case.
 - **Nothing that reveals the hypothesis or a source.** Ask for documents, don't argue the story. If a question needs context that would show what the journalist knows, warn the user.
 - **Marks for whatever isn't in the folder**: `[POR CONFIRMAR: ...]`, `[FALTA: ...]`. They come out highlighted in the Word file. The journalist's own data never goes here: the template has it.
-- Mention the condition of journalist (art. 20) only if the original petition did or the user agrees.
+- The template already declares that the letter is presented in the exercise of journalism, so every letter says it. Don't repeat it in a draft, and don't add a request for priority handling (art. 20) unless the user asks.
 
 ## Fields
 

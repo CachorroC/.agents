@@ -4,6 +4,7 @@
   move <folder> --moves <file.json> [--dry-run]   do the approved moves and correct the paths written in the guides
 
 The JSON is a list of [from, to], relative to the folder: [["ley-99.pdf", "leyes_y_sentencias/"], ["fotos/", "media/fotos/"]].
+A find of the web search that is discarded takes a third value, the reason: ["news_and_web_pages/search/W03-x.html", "news_and_web_pages/search/set_aside/", "repeats W01"].
 A folder is merged into the destination, file by file. A file inside it can have its own line, which wins.
 Nothing is deleted, overwritten or renamed, except folders and the proof that a petition was filed, which becomes constancia-<number> in its own folder. If one move can't be done, none is.
 """
@@ -18,7 +19,9 @@ import petition_files as petitions
 
 PETITIONS, REPLIES = "derechos_de_peticion", "respuestas_de_entidades"
 MAP = [PETITIONS, REPLIES, "media/fotos", "media/videos", "media/audios", "media/maps", "data/raw", "interviews/raw", "interviews/transcripts",
-       "fieldwork", "news_and_web_pages", "documentos_tecnicos", "leyes_y_sentencias", "notas", "secop", "species"]
+       "fieldwork", "news_and_web_pages", "news_and_web_pages/search", "documentos_tecnicos", "leyes_y_sentencias", "notas", "secop", "species"]
+SEARCH = "news_and_web_pages/search/"             # what the web search of investigation-plan saved, until it is sorted
+LOG, ASIDE = SEARCH + "SEARCH.md", SEARCH + "set_aside/"
 TOP = {x.split("/")[0] for x in MAP}
 GUIDES = {f"{x}.md" for x in ("plan context petitions requests interviews fieldwork secop species data draft factcheck post publish "
                               "investigation-plan investigation-draft investigation-petitions investigation-factcheck claude agents readme todo").split()}
@@ -101,6 +104,21 @@ def institution(d):
     return "?", f"{len(made)} petitions" + (f" and the folders {', '.join(others)}" if others else "") + f": each petition to {PETITIONS}/{d.name}/<petition>/, each reply to {REPLIES}/{d.name}/<petition>/"
 
 
+def finds(folder):
+    """[(file, destination, why)] of the web search that are still to sort. The log has the suggestion of whoever found it"""
+    log, out = {}, []
+    if (folder / LOG).is_file():
+        for l in (folder / LOG).read_text("utf-8-sig", "replace").splitlines():
+            c = [x.strip() for x in l.strip().strip("|").split("|")]
+            if re.fullmatch(r"W\d+", c[0]) and len(c) >= 12:
+                log[c[1].strip("`")] = (c[10], f"{c[0]}, {c[9]}: {c[8]}")
+    for p in sorted(files_in(folder / SEARCH)):
+        rel = p.relative_to(folder).as_posix()
+        if rel != LOG and not rel.startswith(ASIDE) and not p.name.startswith((".", "~$")):
+            out.append((rel, *(log.get(rel) or (guess(p)[0], guess(p)[1] + ". It isn't in SEARCH.md"))))
+    return out
+
+
 def tidy(folder):
     missing = [x for x in MAP if not (folder / x).is_dir()]
     loose, dirs = [], []
@@ -121,12 +139,13 @@ def tidy(folder):
                 m = re.match(rf"({PETITIONS}/[^/]+/)(D\d+)(_[^/]+)/", f)
                 if m and (folder / m[0]).is_dir():
                     renames.append((m[0], f"{m[1]}{r[0]}{m[3]}/", f"it was filed: {m[2]} is now {r[0]}"))
+    web = finds(folder)
     print("MISSING FOLDERS: " + (", ".join(missing) or "none"))
-    for title, xs in (("LOOSE FILES in the root", loose), ("FOLDERS that aren't in the map", dirs), ("PETITIONS already filed", list(dict.fromkeys(renames)))):
+    for title, xs in (("LOOSE FILES in the root", loose), ("FOLDERS that aren't in the map", dirs), ("PETITIONS already filed", list(dict.fromkeys(renames))), ("FOUND ON THE WEB, to sort", web)):
         print(f"{title}: {len(xs) or 'none'}")
         for a, b, why in xs:
             print(f"  {a} -> {b}  ({why})")
-    print("IN ORDER" if not (loose or dirs or renames) else "Nothing was moved. '?' is for you to decide by opening the file")
+    print("IN ORDER" if not (loose or dirs or renames or web) else "Nothing was moved. '?' is for you to decide by opening the file")
 
 
 # ---------- move ----------
@@ -135,9 +154,12 @@ def expand(folder, moves):
     """({old file: new file}, {old folder/: new folder/}, problems)"""
     files, dirs, bad = {}, {}, []
     clean = lambda s: re.sub(r"^\./", "", s.strip())
-    for a, b in sorted(((clean(a), clean(b)) for a, b in moves), key=lambda x: x[0].count("/")):      # the most specific last, so it wins
+    for a, b in sorted(((clean(a), clean(b)) for a, b, *_ in moves), key=lambda x: x[0].count("/")):      # the most specific last, so it wins
         src = folder / a.rstrip("/")
         a = a.rstrip("/")
+        if a == LOG or (folder / LOG).is_file() and LOG.startswith(a + "/"):
+            bad.append(f"the log of the web search stays where it is; move the finds one by one: {a}")
+            continue
         if not a or ".." in Path(a).parts + Path(b).parts or Path(a).is_absolute() or Path(b).is_absolute():
             bad.append(f"outside the folder: {a or '.'} -> {b}")
         elif src.is_symlink() or not src.exists():
@@ -289,27 +311,46 @@ def recode(p, old, new, record_only):
         p.write_bytes(x.encode("utf-8"))
 
 
+def sorted_finds(text, files, why):
+    """The status of the finds that were just moved. `text` already has the new paths"""
+    new = {b: a for a, b in files.items()}
+    out = []
+    for l in text.splitlines(True):
+        c = l.rstrip("\n").rstrip().removesuffix("|").split("|")
+        f = c[2].strip(" `") if len(c) >= 13 and re.fullmatch(r" *W\d+ *", c[1]) else None
+        if f in new:
+            reason = re.sub(r"\s+", " ", why.get(new[f], "").replace("|", "/")).strip()
+            c[12] = f" set aside: {reason} " if f.startswith(ASIDE) else " to sort " if f.startswith(SEARCH) else " sorted "
+            l = "|".join(c) + "|\n"
+        out.append(l)
+    return "".join(out)
+
+
 def ignored(folder, rels):
     r = subprocess.run(["git", "-C", str(folder), "check-ignore", "-z", "--stdin"], input="\0".join(rels).encode(), capture_output=True) if rels else None
     return set(r.stdout.decode().split("\0")) - {""} if r and r.returncode == 0 else set()
 
 
 def move(folder, listing, dry):
-    files, dirs, bad = expand(folder, json.loads(Path(listing).read_text("utf-8")))
+    moves = json.loads(Path(listing).read_text("utf-8"))
+    why = {re.sub(r"^\./", "", x[0].strip()): x[2] for x in moves if len(x) > 2}
+    files, dirs, bad = expand(folder, moves)
+    bad += [f"say why it is set aside, as a third value: {a}" for a, b in files.items() if b.startswith(ASIDE) and not why.get(a, "").strip()]
     if bad:
         sys.exit("NOTHING WAS MOVED. Correct the list:\n" + "\n".join("  - " + x for x in dict.fromkeys(bad)))
     root = [p for p in sorted(folder.iterdir()) if p.is_file() and not p.is_symlink() and p.name.lower() in GUIDES]
     root = [p for p in root if not (p.name.lower() == "agents.md" and MANUAL in p.read_text("utf-8-sig", "replace"))]
     recipes = sorted((folder / "data/recipes").glob("*.py"))
+    log = [folder / LOG] if (folder / LOG).is_file() else []
     fix, changed = rewriter(files, dirs), {}
-    for p in root + recipes:
+    for p in root + recipes + log:
         try:
             t, n = fix(p.read_bytes().decode("utf-8"), p in recipes)
         except UnicodeDecodeError:
             print(f"NOT UTF-8, so its paths weren't corrected: {p.name}")
             continue
         if n:
-            changed[p] = (t, n)
+            changed[p] = (sorted_finds(t, files, why) if p in log else t, n)
     print(f"{'WOULD MOVE' if dry else 'MOVED'}: {len(files)} files")
     shown = {a: b for a, b in files.items() if not any(a.startswith(d) and b == e + a[len(d):] for d, e in dirs.items())}
     for a, b in {**dirs, **shown}.items():
