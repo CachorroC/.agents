@@ -37,7 +37,7 @@ The script reads these fields from section 4 of `REQUESTS.md` and puts each one 
 
 `Answers` (`Responde a`) names the needs of section 2 and, for a letter that the tracker asked for, its move. `Type` (`Tipo`) is `general`, `documents` or `consultation`. `Approved` (`Aprobada`) exists only once the user said yes: without it there is no Word file. In the title, the questions (`P01.1`) go only in letters that follow a petition.
 
-The second part of the title is the **short name of the institution**, and it becomes the name of its folder. Take it from the *Folder* column of `bogota-te-escucha.md`, which has the 61 entities of the portal, and use the same one in every petition, because the tracker uses it too: JBB, EAAB, SDA. For the ones that aren't there, the usual acronym (CAR) or a short name (`Alcaldia Local de Suba`). If the root already has a folder for that institution, use that name.
+The second part of the title is the **short name of the institution**, and it becomes the name of its folder. Take it from the *Folder* column of `bogota-te-escucha.md`, which has the 61 entities of the portal, and use the same one in every petition, because the tracker uses it too: JBB, EAAB, SDA. For the ones that aren't there, the usual acronym (CAR) or a short name (`Alcaldia Local de Suba`). If `derechos_de_peticion/` already has a folder for that institution, use that name.
 
 | Field          | What it is                                                                                                                                                                                                                                                                        |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -53,7 +53,7 @@ Don't write the date, the greeting, the name, the notification address or the cl
 
 ## First petition
 
-`### D1 · Derecho de petición · JBB`. The numbered requests, written as `questions.md` says, whether they come from the plan or from a gap in the folder. Leave out the plan's working notes ("purpose", "what the answer could show"), since they reveal the hypothesis, and our own numbers (`G01`). Two letters to one institution need a subject in the title, `### D3 · Derecho de petición contratos · IDU`, so that their files can be told apart.
+`### D1 · Derecho de petición · JBB`. The numbered requests, written as `questions.md` says, whether they come from the plan or from a gap in the folder. Leave out the plan's working notes ("purpose", "what the answer could show"), since they reveal the hypothesis, and our own numbers (`G01`). Two letters to one institution need a subject in the title, `### D3 · Derecho de petición contratos · IDU`, so that their folders can be told apart (`D3_contratos/`). Without one, the folder takes its name from `Ref`.
 
 ```text
 **Petición:**

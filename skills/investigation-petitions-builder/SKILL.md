@@ -9,15 +9,18 @@ A petition costs weeks. An entity that is asked for something vague answers some
 
 The chain: `investigation-plan` drafts first petitions without having seen the evidence. **This skill** checks them against the folder, completes them and makes the Word files. The journalist files them. `investigation-petitions-tracker` follows them in `PETITIONS.md`, judges each reply, and asks this skill for the next letter.
 
-Outputs, all in the root of the investigation folder:
+Outputs: `REQUESTS.md` in the root of the investigation folder, and the letters in `derechos_de_peticion/`, one folder per petition:
 
 ```text
 REQUESTS.md
-JBB/
-├── derecho-peticion.docx
-└── anexos/                  only if the petition has annexes: copies of the files it names
-EAAB/
-└── recurso-insistencia.docx
+derechos_de_peticion/
+├── JBB/
+│   └── D1_arbolado/
+│       ├── peticion.docx
+│       └── anexos/          only if the petition has annexes: copies of the files it names
+└── EAAB/
+    └── D2_recurso-insistencia/
+        └── recurso-insistencia.docx
 ```
 
 - **Only read** `PLAN.md`, `PETITIONS.md` and every other file of the folder. `PETITIONS.md` belongs to the tracker: if something in it looks wrong, tell the user.
@@ -142,7 +145,7 @@ With the approved drafts dated:
 python3 <skill-dir>/scripts/request_tools.py docx "<folder>" --work "<temp-dir>"
 ```
 
-It fills in the user's template (which already has the name, cédula, address, signature, legal grounds and closing) in `./<INSTITUTION>/`, copies the annexes, and writes the path and the portal name in the draft.
+It fills in the user's template (which already has the name, cédula, address, signature, legal grounds and closing) in `derechos_de_peticion/<INSTITUTION>/<D#_subject>/`, copies the annexes, and writes the path and the portal name in the draft.
 
 | It prints                         | What to do                                                                                                                                                      |
 | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -169,7 +172,7 @@ Fix every failure and consider each `REVIEW`. It can't tell whether a question i
 
 **Privacy.** The journalist's own data is only in the template and in the Word files made from it, never in `REQUESTS.md`. If a question could reveal a protected source, say so before proposing it.
 
-When the Word files are ready, tell the user in a few lines which to file first and by when, under which name and type in the portal, and what is still highlighted in yellow. Remind them that each file is already signed, so it should be read first, and that the proof of filing goes in the institution's folder, because the clock starts there: then run `investigation-petitions-tracker`.
+When the Word files are ready, tell the user in a few lines which to file first and by when, under which name and type in the portal, and what is still highlighted in yellow. Remind them that each file is already signed, so it should be read first, and that the proof of filing goes in the folder of that petition, because the clock starts there: then run `investigation-petitions-tracker`.
 
 ## 7. Updating
 

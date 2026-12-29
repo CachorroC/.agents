@@ -1,6 +1,6 @@
 """Builds the Word files of the drafts in section 4, by filling assets/plantilla-derecho-de-peticion.docx.
 Used by request_tools.py docx. Standard library only.
-Each petition goes to the folder of its institution, with copies of its annexes in anexos/. An existing petition is never overwritten or duplicated."""
+Each petition goes to its own folder, derechos_de_peticion/<INSTITUTION>/<D#_subject>/, with copies of its annexes in anexos/. An existing petition is never overwritten or duplicated."""
 import datetime as dt, hashlib, re, shutil, unicodedata, zipfile
 from pathlib import Path
 from xml.sax.saxutils import escape
@@ -9,6 +9,7 @@ TEMPLATE = Path(__file__).resolve().parent.parent / "assets" / "plantilla-derech
 MONTHS = "enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre".split()
 FIELDS = {"entidad": "entity", "ref": "ref", "introducción": "intro", "título": "title", "petición": "body", "fundamentos": "law", "anexos": "annexes"}
 FIELD = re.compile(r"^\*\*(Entidad|Ref|Introducción|Título|Petición|Fundamentos|Anexos):\*\*[ \t]*(.*)$", re.I)
+PETITIONS = "derechos_de_peticion"
 DIRECTORY = Path(__file__).resolve().parent.parent / "references" / "bogota-te-escucha.md"
 CLAUSE = "hago uso de mi derecho fundamental de petición"
 STOP = set("de del la las los el y e a s p sa sas esp bogota d c dc distrito capital colombia".split())
@@ -109,14 +110,31 @@ def matches(d, text):
 
 
 def home(folder, d):
-    """Folder of the institution in the root: ./JBB. If it exists with other capitals or accents, that one"""
+    """Folder of the institution: derechos_de_peticion/JBB. If it exists with other capitals, accents or underscores, that one"""
     want = " ".join(re.sub(r"[^\w .-]", " ", d["short"] or d["entity"]).split())[:60].strip(" .") or d["id"]
-    return next((p for p in sorted(folder.iterdir()) if p.is_dir() and norm(p.name) == norm(want)), folder / want)
+    top = folder / PETITIONS
+    return next((p for p in sorted(top.iterdir()) if p.is_dir() and flat(p.name) == flat(want)), top / want) if top.is_dir() else top / want
+
+
+def flat(s):
+    return norm(s.replace("_", " "))
+
+
+def place(folder, d):
+    """Folder of this letter: derechos_de_peticion/JBB/D3_contratos. The subject comes from the title, or else from Ref"""
+    words = lambda s: [w for w in flat(s).split() if w not in STOP | {"derecho", "peticion"}]
+    return home(folder, d) / "_".join([d["id"], "-".join((words(d["kind"]) or words(d["ref"]))[:6])[:50].strip("-") or "peticion"])
+
+
+def at_home(folder, d, here):
+    """Is this Word file still in a folder of its institution? Also in one in the root, where they were made before"""
+    return flat(home(folder, d).name) in {flat(x) for x in here.relative_to(folder).parts[:-1]}
 
 
 def name(d):
-    """derecho-peticion.docx, recurso-insistencia.docx, peticion-seguimiento.docx..."""
-    return "-".join(w for w in norm(d["kind"] or "derecho de petición").split() if w not in STOP)[:60] + ".docx"
+    """peticion.docx, or recurso-insistencia.docx, requerimiento.docx..."""
+    words = [w for w in norm(d["kind"]).split() if w not in STOP]
+    return ("peticion" if not words or "peticion" in words else "-".join(words)[:60]) + ".docx"
 
 
 PATH = re.compile(r"\s*(?:→|->|:)?\s*`([^`]+)`")
@@ -128,7 +146,7 @@ def annex_text(x):
 
 
 def copy_annexes(d, folder, where, inside):
-    """Copy the files named in Anexos to <institution>/anexos/. No annexes, no folder. -> (copied, problems)
+    """Copy the files named in Anexos to anexos/, beside the petition. No annexes, no folder. -> (copied, problems)
     `inside` gives the extracted file of what is in a ZIP or an email."""
     done, bad = [], []
     for item in d["annexes"]:

@@ -2,7 +2,7 @@
 """Helper for the investigation-petitions-builder skill. What to ask, and whom, is your judgment; this reads, compares and verifies.
 
   prepare <folder> --work <dir> [--ocr]   extract every file, say what changed, which petitions exist and which moves the tracker is waiting for
-  docx    <folder> --work <dir>           Word file of each APPROVED draft of REQUESTS.md, in ./<INSTITUTION>/, with its annexes; skips the ones that exist
+  docx    <folder> --work <dir>           Word file of each APPROVED draft of REQUESTS.md, in derechos_de_peticion/<INSTITUTION>/<D#_subject>/, with its annexes; skips the ones that exist
   check   <folder> --work <dir>           needs, sources, questions, approvals, duplicates, annexes and log
   stamp   <folder> --work <dir>           last step: record what this run covered
 
@@ -174,10 +174,8 @@ def docx(a):
             if twin:
                 print(f"SKIPPED {d['id']}: repeats {twin['id']}. Merge the two drafts")
                 continue
-            target = word_file.home(folder, d) / word_file.name(d)
-            other = target.relative_to(folder).as_posix() if target.exists() else ""
-            if other:               # another petition to the same institution, about something else
-                target = target.with_name(f"{target.stem}-{d['id']}.docx")
+            target = word_file.place(folder, d) / word_file.name(d)
+            others = [p.relative_to(folder).as_posix() for p in sorted(word_file.home(folder, d).rglob("*.docx")) if p != target and "anexos" not in p.parts and not p.name.startswith("~$")]      # about something else
             path = target.relative_to(folder).as_posix()
             if target.exists():
                 why = "a file with that name already exists"
@@ -185,14 +183,14 @@ def docx(a):
                 marks = word_file.build(d, target, a.today)
                 made += 1
                 near = [f"{q[0]} ({q[6]}) {q[8]}" for q in ps.values() if q[0] not in d["refs"] and "`" in q[8]
-                        and norm(q[1]) in (norm(d["short"]), norm(d["entity"]))] + ([other] if other else [])
+                        and norm(q[1]) in (norm(d["short"]), norm(d["entity"]))] + [x for x in others if not any(x in q[8] for q in ps.values())]
                 if near:
                     print(f"SAME INSTITUTION as {d['id']}: {'; '.join(near)}. Judging by the wording, they ask for something else. Read them; if one is the same petition, delete the new one")
                 print(f"MADE {d['id']}: {path}" + (f". Highlighted, to be filled in before filing: {', '.join(dict.fromkeys(marks))}" if marks else ""))
         if why:
             print(f"SKIPPED {d['id']}: {why}: {path}")
         here = folder / path
-        if petition_files.marker(here) == d["id"] and here.parent == word_file.home(folder, d):
+        if petition_files.marker(here) == d["id"] and word_file.at_home(folder, d, here):
             copied, bad = word_file.copy_annexes(d, folder, here.parent, inside)
             for x in copied:
                 print(f"  annex copied: {x}")

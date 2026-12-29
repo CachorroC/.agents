@@ -5,7 +5,7 @@ The 61 entities that the portal's list offers, as the journalist copied it on 20
 The links say where the information came from. Don't open them while planning: this skill makes no web queries.
 
 - **Name in the portal** is what has to be picked in the list, word for word. In the plan, write the same name with normal capitals.
-- **Folder** is the short name that goes in parentheses after the name, in the title of each petition. `investigation-petitions-builder` uses it for the folder. If the root already has a folder for that entity under another name, use that one.
+- **Folder** is the short name that goes in parentheses after the name, in the title of each petition. `investigation-petitions-builder` uses it for the folder. If `derechos_de_peticion/` already has a folder for that entity under another name, use that one.
 - **Also called** are other names that turn up in documents. Older acronyms matter: a contract from 2019 says ERU, and its successor is RENOBO.
 - **Usually asked about** is a guide to choose the addressee, not proof of competence: mark it `[POR CONFIRMAR]` if the folder doesn't settle it. It comes mostly from the *Manual de Competencias Distritales* (Secretaría General, 2022, updated in 2023: https://bogota.gov.co/sites/default/files/inline-files/manual_competencias_distrital.pdf). Rows with † aren't described there, or only in passing, and rest on general knowledge.
 

@@ -1,6 +1,6 @@
 ---
 name: "investigation-plan"
-description: "Designs the blueprint for a multimedia environmental investigation in Bogotá or Colombia and writes PLAN.md, without web searches. Use to plan a reportaje, find narrative angles, points of view and gotchas, map sources, draft derechos de petición or plan multimedia for a story. \"Plan de investigación\"."
+description: "Designs the blueprint for a multimedia environmental investigation in Bogotá or Colombia and writes PLAN.md, without web searches. Also creates the folders of the investigation (petitions, replies, media, data, interviews, laws, notes...). Use to plan a reportaje, find narrative angles, points of view and gotchas, map sources, draft derechos de petición or plan multimedia for a story, or to set up the folder of a new investigation. \"Plan de investigación\", \"crea las carpetas de la investigación\"."
 ---
 
 # Investigation plan
@@ -47,6 +47,47 @@ Two inputs must come from the user:
 - **Objective**: what the article should achieve, for whom, and the points it must focus on.
 
 If either is missing, ask and wait. In the same message you may ask up to three more questions, only if the answer would change the plan: period, deadline and team, material in hand, outlet, sources who need protection. Skip what is already answered. Ask one round only, then mark what is left as `[POR DEFINIR]`.
+
+### Create the folders
+
+Every investigation has the same folders, so that each skill and the journalist know where a file goes:
+
+```text
+derechos_de_peticion/          petitions, filed or not
+  <INSTITUTION>/<P07_subject>/   peticion.docx, the proof of filing and anexos/ (copies of the files it attaches)
+respuestas_de_entidades/       what the institutions answered
+  <INSTITUTION>/<P03_filing-number_subject>/   the reply and its annexes together, datasets included
+media/
+  fotos/                       photographs
+  videos/                      video, except recorded interviews
+  audios/                      soundscapes and audio to publish, not interviews
+  maps/                        finished maps, as an image or PDF
+data/
+  raw/                         original datasets and map data (CSV, Excel, GeoJSON, KML), as they were obtained
+                               clean/, extracted/, recipes/ and log/ are made by investigation-data
+interviews/
+  raw/                         recordings of interviews and focus groups, and notes taken during them
+  transcripts/                 their transcripts
+fieldwork/                     notes/ and data/ of the site visits, kept by investigation-fieldwork
+news_and_web_pages/            press articles, saved web pages, social media posts
+documentos_tecnicos/           studies, reports, manuals, guides and plans that didn't come with a reply or a contract
+leyes_y_sentencias/            laws, decrees, acuerdos, resolutions, court rulings
+notas/                         the journalist's own notes and ideas
+secop/                         dated copies of SECOP (.json); contract documents in documentos/<contract>/
+species/                       dated copies of the botanical lists, kept by species-check
+```
+
+Only the guides stay in the root: `PLAN.md`, `CONTEXT.md`, `PETITIONS.md`, `REQUESTS.md`, `INTERVIEWS.md`, `FIELDWORK.md`, `SECOP.md`, `SPECIES.md`, `DATA.md`, `DRAFT.md`, `FACTCHECK.md`, `POST.md`, and `CLAUDE.md`, `AGENTS.md`, `README.md` and `TODO.md`.
+
+Once the brief is clear, create the ones that don't exist, from the root of the investigation:
+
+```bash
+mkdir -p derechos_de_peticion respuestas_de_entidades media/fotos media/videos media/audios media/maps data/raw interviews/raw interviews/transcripts fieldwork news_and_web_pages documentos_tecnicos leyes_y_sentencias notas secop species
+```
+
+It leaves what exists as it is. Run it also when updating a plan. Don't put files in the empty folders, not even a `.gitkeep`, which later skills would read as a source, and don't create folders for the institutions: `investigation-petitions-builder` makes each one with its petition.
+
+If there are loose files in the root, or folders with other names (`fotos/`, `notas_propias/`), read them where they are and don't move them. Tell the user that `investigation-context` puts them in order and corrects the paths written in the guides.
 
 ## 2. Think before writing
 
@@ -151,7 +192,7 @@ What an entity is usually asked about doesn't prove that it is competent here: k
 
 ### Section 3: Methodology
 
-**Step by step.** Phases with task, output, dependency and time. File petitions early, because the legal terms set the calendar. Interview the people responsible last, when there are documents to put in front of them, and leave time for right of reply.
+**Step by step.** Phases with task, output, the folder where the output goes, dependency and time. File petitions early, because the legal terms set the calendar. Interview the people responsible last, when there are documents to put in front of them, and leave time for right of reply.
 
 **Key interviews.** For each group, 5 to 8 questions ready to ask, in order, with the difficult one near the end. Ask officials for things that can be checked, and for the record that proves them. Ask scientists about mechanisms, thresholds and uncertainty. Ask residents for scenes, dates and old photos, not technical diagnoses. Add one follow-up for an evasive answer.
 
@@ -168,7 +209,7 @@ What an entity is usually asked about doesn't prove that it is competent here: k
 
 Don't assume that a record exists. Add: "Si la información no existe, solicito que se indique expresamente y se informe qué entidad la tiene."
 
-Legal basis, to confirm that it is in force before filing: Ley 1755 de 2015 gives 10 business days for documents and information, 15 for general petitions and 30 for consultas; art. 20 gives journalists preferential processing; art. 21 obliges an entity that isn't competent to forward it; art. 26 allows insistence within 10 days if confidentiality is claimed. Ley 1712 de 2014 covers transparency. Ask for documents, not opinions, so that it isn't treated as a consulta. Include what to do if they refuse, evade or don't answer. For each petition, list the files of the folder that should go as annexes, with their path, or none.
+Legal basis, to confirm that it is in force before filing: Ley 1755 de 2015 gives 10 business days for documents and information, 15 for general petitions and 30 for consultas; art. 20 gives journalists preferential processing; art. 21 obliges an entity that isn't competent to forward it; art. 26 allows insistence within 10 days if confidentiality is claimed. Ley 1712 de 2014 covers transparency. Ask for documents, not opinions, so that it isn't treated as a consulta. Include what to do if they refuse, evade or don't answer. For each petition, list the files of the folder that should go as annexes, with their path, or none. The replies will go to `respuestas_de_entidades/`.
 
 **Data analysis.** For each question: the data needed, where to look or whom to ask, what one row would be, the calculation, the comparison, and what it could not prove. For public spending, describe the SECOP search to run: entities, object keywords, period, fields to compare, warning signs.
 
@@ -197,6 +238,7 @@ The first five actions in order, the items marked `[POR CONFIRMAR]` that block s
 
 ## 4. Check before delivering
 
+- Every folder of the map exists, and no file was moved.
 - No web query was made, and nothing reads as a finding.
 - Every figure, date, name or link comes from the user or the folder.
 - No interview question or petition contains an unproven accusation.
@@ -207,6 +249,6 @@ The first five actions in order, the items marked `[POR CONFIRMAR]` that block s
 
 ## 5. Deliver
 
-Write the plan to `./PLAN.md`, in the root of the current folder, with that exact name, because other tools look for it there. If the session can't write to the user's folder (a web or phone chat, for example), send it as a file and say it goes in the root of the investigation folder.
+Write the plan to `./PLAN.md`, in the root of the current folder, with that exact name, because other tools look for it there. If the session can't write to the user's folder (a web or phone chat, for example), send it as a file, say it goes in the root of the investigation folder, and give the `mkdir` command.
 
-In a few lines, tell the user which angle you recommend, what to do first and what they need to decide. If the plan has petitions, say that `investigation-petitions-builder` checks them against the folder and makes their Word files. Don't repeat the plan in the chat.
+In a few lines, tell the user which angle you recommend, what to do first and what they need to decide, and which folders were created. If the plan has petitions, say that `investigation-petitions-builder` checks them against the folder and makes their Word files. Don't repeat the plan in the chat.

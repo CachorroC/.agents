@@ -3,7 +3,7 @@
 The 61 entities that the portal's list offers, as the journalist copied it on 2026-12-28. The script reads both tables: keep the columns, and one row per entity.
 
 - **Name in the portal** is what has to be picked in the list, word for word. In the letter, write the same name with normal capitals.
-- **Folder** is the short name for the title of the draft, for the tables and for the folder. If the root already has a folder for that entity under another name, keep that one.
+- **Folder** is the short name for the title of the draft, for the tables and for the folder. If `derechos_de_peticion/` already has a folder for that entity under another name, keep that one.
 - **Also called** are other names that turn up in documents. Older acronyms matter: a contract from 2019 says ERU, and its successor is RENOBO.
 - **Usually asked about** is a guide to choose the addressee, not proof of competence: mark it `[POR CONFIRMAR]` if the folder doesn't settle it. It comes mostly from the *Manual de Competencias Distritales* (Secretaría General, 2022, updated in 2023: https://bogota.gov.co/sites/default/files/inline-files/manual_competencias_distrital.pdf). Rows with † aren't described there, or only in passing, and rest on general knowledge.
 
@@ -117,5 +117,5 @@ The journalist files. What helps them do it well, from the IDPAC guide to the po
 - **One petition per entity.** Pick it by its exact name.
 - **As an identified petitioner.** The number arrives by email. Filed as anonymous, the number is only on the screen, and if it isn't saved the petition can't be followed.
 - **The type picked in the portal should match the `Type` of the draft**, because the term depends on it: `documents` is "Petición de documentos"; `general`, "Derecho de Petición de interés general o particular"; `consultation`, "Petición de consultas".
-- Save the proof of filing in the folder of the entity, and run `investigation-petitions-tracker`: the term starts there.
+- Save the proof of filing in the folder of that petition, and run `investigation-petitions-tracker`: the term starts there.
 - The guide gives no limit for the length of the text or the size of the files. If the portal rejects something, that is new information, not a reason to guess.
