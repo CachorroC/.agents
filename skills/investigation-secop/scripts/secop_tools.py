@@ -19,10 +19,11 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import chain_files as chains
+import desk_files as desk
 import post_files as posts
 import guide_files
 REPORT = "SECOP.md"
-OWN = {"plan.md", "draft.md", "investigation-plan.md", "investigation-draft.md", "context.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "requests.md", "investigation-petitions.md", "interviews.md", "fieldwork.md", REPORT.lower()}  # never evidence
+OWN = {"plan.md", "draft.md", "investigation-plan.md", "investigation-draft.md", "context.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "requests.md", "investigation-petitions.md", "interviews.md", "fieldwork.md", "species.md", REPORT.lower()}  # never evidence
 RECORD = re.compile(r"\n*<!-- investigation-secop record\b.*?-->\s*", re.S)
 BASE = "https://www.datos.gov.co"
 CO1 = re.compile(r"\bCO1\.(?:PCCNTR|BDOS|REQ|NTC|CTRMOD)\.\d+\b")
@@ -158,7 +159,7 @@ def load(folder):
 
 
 def recorded(rec, kind):
-    return {chains.now(l.split(" ", 2)[2]): l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l)}
+    return {chains.now(l.split(" ", 2)[2]): l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l) and not (kind == "file" and desk.is_desk(l.split(" ", 2)[2]))}      # an older version recorded README.md and the like: they aren't gone, they never were sources
 
 
 def compare(now, was):
@@ -514,7 +515,7 @@ def prepare(a):
         print("\nSECOP SNAPSHOTS: " + "; ".join(f"{k} ({v}, {(a.today - dt.date.fromisoformat(v)).days} days old)" for k, v in snaps.items()))
     if [x for x in known if x not in snaps]:
         print("NO SNAPSHOT YET: " + ", ".join([x for x in known if x not in snaps][:20]))
-    bad = [s["path"] for s in src if s["status"] != "ok"] + [f"{x} ({k})" for x, k in m["skipped"] if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
+    bad = [s["path"] for s in src if s["status"] != "ok"] + [f"{x} ({k})" for x, k in m["skipped"] if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND, desk.KIND)]
     if bad:
         print("\nNO TEXT YET (rerun with --ocr or look at the pages): " + "; ".join(bad))
     if pics:

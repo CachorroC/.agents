@@ -1,6 +1,6 @@
 ---
 name: "investigation-context"
-description: Reads every document in a journalistic investigation or research folder and its subfolders (petitions and responses, datasets, archives, institutional documents, interviews, focus groups, notes) and writes one dense, source-cited CONTEXT.md, so later agents don't re-read the raw files. Follows PLAN.md if present. If CONTEXT.md already exists, updates it with new, changed or deleted files, reading only those. Identical copies are logged once. First puts the folder in order: finds loose files in the root and proposes where each goes. Use whenever the user asks to create, build, refresh or update a context file, says they added files to an investigation folder, wants a knowledge base or a docs folder summarized, or prepares a folder for other agents, even without saying "CONTEXT.md". Also in Spanish - "crea el contexto de la investigación", "resume la carpeta", "actualiza el CONTEXT.md", "agregué archivos nuevos", "arma la base de conocimiento", "organiza la carpeta".
+description: Reads every document in a journalistic investigation or research folder and its subfolders (petitions and responses, datasets, archives, institutional documents, interviews, focus groups, notes) and writes one dense, source-cited CONTEXT.md, so later agents don't re-read the raw files. Follows PLAN.md if present. If CONTEXT.md already exists, updates it with new, changed or deleted files, reading only those. Identical copies are logged once. First puts the folder in order, finding loose files in the root and proposing where each goes. Use whenever the user asks to create, build, refresh or update a context file, says they added files to an investigation folder, wants a knowledge base or a docs folder summarized, or prepares a folder for other agents, even without saying "CONTEXT.md". Also in Spanish - "crea el contexto de la investigación", "resume la carpeta", "actualiza el CONTEXT.md", "agregué archivos nuevos", "arma la base de conocimiento", "organiza la carpeta".
 ---
 
 # Investigation context
@@ -67,7 +67,7 @@ The move also refreshes the fingerprints by which each skill notices edits by ha
 python3 <skill-dir>/scripts/folder_tools.py scan "<folder>" --work "<temp-dir>"
 ```
 
-Use the folder the user named, or the current one. Put `--work` outside the investigation folder. The script walks every subfolder at any depth, including hidden ones, and opens ZIP files and email attachments (listed as `annexes.zip!/act.pdf`). It gives each source a stable ID (S01, S02...), extracts text to `<temp-dir>/text/S01.txt` with page markers, profiles datasets, skips media, binaries, lockfiles, any `CONTEXT.md`, `FACTCHECK.md` (a check of the draft, never evidence), `DRAFT.md` (the story, written from these sources, never evidence), `POST.md` (made from the draft by `investigation-publish`, never evidence) and the guides made from files that are already sources: `INTERVIEWS.md`, `FIELDWORK.md`, `SECOP.md`, `SPECIES.md` and `DATA.md`, with the clean tables, recipes and logs in `data/`, and reports what changed since the last build. If Python isn't available, do the same by hand and keep the index format below.
+Use the folder the user named, or the current one. Put `--work` outside the investigation folder. The script walks every subfolder at any depth, including hidden ones, and opens ZIP files and email attachments (listed as `annexes.zip!/act.pdf`). It gives each source a stable ID (S01, S02...), extracts text to `<temp-dir>/text/S01.txt` with page markers, profiles datasets, skips media, binaries, lockfiles, any `CONTEXT.md`, `FACTCHECK.md` (a check of the draft, never evidence), `DRAFT.md` (the story, written from these sources, never evidence), `POST.md` (made from the draft by `investigation-publish`, never evidence), the working files of the root (`README.md`, `AGENTS.md`, `CLAUDE.md`, `TODO.md`) and the guides made from files that are already sources: `INTERVIEWS.md`, `FIELDWORK.md`, `SECOP.md`, `SPECIES.md` and `DATA.md`, with the clean tables, recipes and logs in `data/`, and reports what changed since the last build. If Python isn't available, do the same by hand and keep the index format below.
 
 **Copies.** Files with identical content are one source, whatever they are called. The scan lists only the least nested one: `A.pdf` in the root, not `derechos-peticion/anexos/A.pdf`. A loose file wins over a copy inside a ZIP or email. Don't mention the other copies in CONTEXT.md, because repeated paths make one document look like several pieces of evidence. If the scan reports `SAME TEXT, DIFFERENT FILE`, the files are not identical but say the same: compare them, state each fact once citing the least nested one, and describe the other in the index as the same document. They never count as independent sources.
 
@@ -75,7 +75,7 @@ Use the folder the user named, or the current one. Put `--work` outside the inve
 
 - `first build`: follow every step below.
 - `update`: `CONTEXT.md` exists, so follow "Updating" in step 3, even if the user only said to run the skill. Don't rebuild from zero unless they ask.
-- `CHANGES: none`: if `PETITIONS.md`, `INTERVIEWS.md`, `FIELDWORK.md`, `SECOP.md`, `SPECIES.md` or `DATA.md` is new or changed, update what depends on it (see "Updating"). Otherwise tell the user it is up to date, delete the temp dir and stop, unless they asked for something else.
+- `CHANGES: none`: if `PETITIONS.md`, `INTERVIEWS.md`, `FIELDWORK.md`, `SECOP.md`, `SPECIES.md` or `DATA.md` is new or changed, update what depends on it (see "Updating"). Otherwise refresh the status block of `README.md` (step 7), tell the user it is up to date, delete the temp dir and stop, unless they asked for something else.
 
 Then handle what the script couldn't read:
 
@@ -226,9 +226,19 @@ It walks the folder again, so it also catches files that were missed or added si
 
 Then ask yourself: could an agent with only this file answer the plan's question as far as the folder allows? If not, add what is missing.
 
-## 7. Report
+## 7. README.md and report
 
-Delete `<temp-dir>`: it holds extracted text from interviews and other sensitive files.
+**Status block.** `investigation-plan` writes `README.md`, and this skill keeps its status current. Replace only what is between `<!-- status -->` and `<!-- /status -->`, keeping both comments, the heading and the labels that are there:
+
+- **Updated**: today.
+- **Stage**: planning, collecting, writing (`DRAFT.md` exists), checking (`FACTCHECK.md` exists) or ready to publish (only if `POST.md` says so). *Published* is for the user to say.
+- **What there is**: sources read and one count per guide that exists, with its link: petitions filed and answered, interviews, visits, contracts, datasets.
+- **Waiting for**: replies with their legal date, interviews and visits not done yet.
+- **Next step**: the one that matters most to the question.
+
+Counts, dates and links only: no findings, no quotes and no names of sources, because a README is what people open and share first. Don't touch the rest of the file. If something in it no longer matches the plan, tell the user. If there is no `README.md`, or it has no block, don't create it: say that `investigation-plan` writes it.
+
+**Report.** Delete `<temp-dir>`: it holds extracted text from interviews and other sensitive files.
 
 In a few lines, tell the user:
 
@@ -240,4 +250,4 @@ In a few lines, tell the user:
 - gaps that matter most to the question
 - files moved to another folder, and those still out of place
 
-Agents only save tokens if they open CONTEXT.md first. If the folder's `CLAUDE.md` or `AGENTS.md` doesn't point to it, offer to add: "Read CONTEXT.md before opening any other file in this folder." Add it only if they agree.
+Agents only save tokens if they open CONTEXT.md first. `AGENTS.md` as `investigation-plan` creates it already says so, and a `CLAUDE.md` with `@AGENTS.md` loads it. If neither file points to `CONTEXT.md`, offer to add: "Read CONTEXT.md before opening any other file in this folder." Add it only if they agree. If there is no `AGENTS.md`, mention that `investigation-plan` can add it without touching what exists.

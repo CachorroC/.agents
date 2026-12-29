@@ -16,6 +16,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import chain_files as chains
+import desk_files as desk
 import post_files as posts
 import guide_files as guides
 import interview_files as interviews
@@ -211,8 +212,8 @@ def compare(folder, m, src, text):
     rec = RECORD.search(text)
     if not rec:
         return None
-    got = lambda kind: {l.split(" ", 2)[2]: l.split(" ", 2)[1] for l in rec[0].splitlines() if re.match(rf"{kind} \S+ \S", l)}
-    was, sid = got("file"), got("id")
+    got = lambda kind: {l.split(" ", 2)[2]: l.split(" ", 2)[1] for l in rec[0].splitlines() if re.match(rf"{kind} \S+ \S", l) and not desk.is_desk(l.split(" ", 2)[2])}      # an older record may name README.md and the like
+    was, sid = {x: h for x, h in got("file").items() if x not in guides.reports(folder)}, got("id")      # a guide recorded as a source by an older version isn't gone
     now, new_id = {s["path"]: s["sha"] for s in src.values() if evidence(s)}, {s["path"]: s["id"] for s in src.values()}
     was_m, now_m = got("media"), media(folder, m)
     d = {k: [] for k in ("new", "changed", "removed", "moved", "renumbered", "new media", "removed media")}
@@ -298,7 +299,7 @@ def prepare(a):
         note = "" if s["status"] == "ok" else f"  <- {s['status'].upper()}: look at the original yourself"
         print(f"  {s['id']} {s['path']}" + (f" ({s['change']} since CONTEXT.md)" if s["change"] != "unchanged" and (folder / CONTEXT).exists() else "") + note)
     print("NOT EVIDENCE (generated or planning files): " + (", ".join(f"{s['id']} {s['path']}" for s in src.values() if not evidence(s)) or "none"))
-    out = [f"{k}: {x}" for x, k in m["skipped"] if k not in ("binary", "lockfile", "software folder", "existing CONTEXT.md", "fact-check report", "petitions tracker", "petition not filed yet", "copy of an annex", interviews.KIND, guides.KIND, posts.KIND)]
+    out = [f"{k}: {x}" for x, k in m["skipped"] if k not in ("binary", "lockfile", "software folder", "existing CONTEXT.md", "fact-check report", "petitions tracker", "petition not filed yet", "copy of an annex", interviews.KIND, guides.KIND, posts.KIND, desk.KIND)]
     if out:
         print("NOT READ BY THIS SCRIPT:\n" + "\n".join("  " + x for x in out))
     for x in petitions.summary(folder) + interviews.summary(folder) + guides.summary(folder):

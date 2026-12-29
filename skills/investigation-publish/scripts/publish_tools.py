@@ -17,6 +17,7 @@ import chain_files as chains
 import guide_files as guides
 import interview_files as interviews
 import petition_files as petitions
+import desk_files as desk
 import post_files as posts
 
 NAME, OLD_NAME, DRAFT, FACTCHECK = posts.NAME, posts.OLD_NAME, chain.DRAFT, "FACTCHECK.md"
@@ -184,7 +185,7 @@ def changes(folder, text):
             out.append(f"{'moved or copied, same content' if h in a.values() else 'NEW ' + tag}: {x}{note if h not in a.values() else ''}")
         elif a[x] != h:
             out.append(f"CHANGED {tag}: {x}{note}")
-    out += [f"REMOVED {'MEDIA' if is_media(x) else 'FILE'}: {x}" for x in a if x not in b and a[x] not in b.values()]
+    out += [f"REMOVED {'MEDIA' if is_media(x) else 'FILE'}: {x}" for x in a if x not in b and a[x] not in b.values() and not desk.is_desk(x) and x not in guides.reports(folder)]
     a, b = group(old, "guide"), group(new, "guide")
     say = {**guides.SAY, interviews.NAME: "conditions, contradictions or pending interviews", petitions.TRACKER: "replies, deadlines or evasions"}
     out += [f"{x} IS NEW, CHANGED OR GONE: {say.get(x, 'what it says')} may affect the post" for x in sorted({*a, *b}) if a.get(x) != b.get(x)]
@@ -266,7 +267,7 @@ def status(folder):
         rest += [f"{p.name} L{n}: {l.strip()[:200]}" for n, l in enumerate((read(p) or "").splitlines(), 1) if re.search(r"\[RESTRINGIDO\]|\[OFF THE RECORD\]", l)]
     print("\n".join("  - " + x for x in rest) or "  - none found by this script; read the guides anyway")
     print("\n".join(petitions.summary(folder)) or "PETITIONS.md: none")
-    print("\n".join(guides.summary(folder)) or "FIELDWORK.md, SECOP.md, DATA.md: none")
+    print("\n".join(guides.summary(folder)) or "FIELDWORK.md, SECOP.md, DATA.md, SPECIES.md: none")
     med = [x for x in sources(folder) if is_media(x)]
     print(f"MEDIA: {len(med)}. Open each one before describing it")
     if med and not importlib.util.find_spec("PIL"):

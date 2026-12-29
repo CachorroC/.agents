@@ -18,6 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import chain_files as chains
+import desk_files as desk
 import post_files as posts
 sys.dont_write_bytecode = True
 import datakit as kit
@@ -26,12 +27,12 @@ from datakit import blank, fold, show
 REPORT = "DATA.md"
 OURS = re.compile(r"^data/(?:(?:clean|log)/D\d{2,}-[^/]+\.csv|log/written\.csv|recipes/(?:D\d{2,}-[^/]+|figures|datakit)\.py|figures\.csv)$")      # made by this skill. data/extracted/ is a copy of a source
 CHAIN = {"plan.md", "draft.md", "investigation-plan.md", "investigation-draft.md", "context.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "requests.md", "investigation-petitions.md",
-         "secop.md", "interviews.md", "fieldwork.md"}
+         "secop.md", "interviews.md", "fieldwork.md", "species.md"}
 OTHERS = re.compile(r"^(?:fieldwork/data/[^/]+\.csv|secop/[^/]+\.json)$")       # kept by another skill: they can be used, never cleaned here
 TABLES = ("csv", "tsv", "xlsx", "xlsm", "json", "geojson", "sqlite", "sqlite3", "db", "gpkg", "xls", "ods")
 READS = TABLES[:-2]
 RECORD = re.compile(r"\n*<!-- investigation-data record\b.*?-->\s*", re.S)
-RECORD_ANY = re.compile(r"<!-- investigation-\w+ record\b.*?-->", re.S)
+RECORD_ANY = re.compile(r"<!-- (?:investigation-\w+|species-check) record\b.*?-->", re.S)
 MARK = re.compile(r"\[(?:FALTA|MISSING|POR CONFIRMAR|TO CONFIRM)[^\]]*\]", re.I)
 NONE = {"", "—", "-", "–"}
 CLEAN = {"clean", "limpio"}
@@ -91,7 +92,7 @@ def load(folder):
 
 
 def recorded(rec, kind):
-    return {chains.now(l.split(" ", 2)[2]): l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l)}
+    return {chains.now(l.split(" ", 2)[2]): l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l) and not (kind == "file" and (desk.is_desk(l.split(" ", 2)[2]) or l.split(" ", 2)[2].lower() in CHAIN))}      # an older version recorded README.md and the like: they aren't gone, they never were sources
 
 
 def compare(now, was):
@@ -461,7 +462,7 @@ def prepare(a):
             plain.append(s["star"] + s["path"])
     if plain:
         print("- no sign of data: " + "; ".join(plain))
-    bad = [f"{x} ({k})" for x, k in m["skipped"] if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
+    bad = [f"{x} ({k})" for x, k in m["skipped"] if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND, desk.KIND)]
     pics = [x for x, k in m["skipped"] if k == "media" and x.lower().endswith((".png", ".jpg", ".jpeg", ".webp", ".heic", ".tif", ".tiff"))]
     if bad:
         print("\nNOT READ: " + "; ".join(bad))

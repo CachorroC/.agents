@@ -19,6 +19,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import chain_files as chains
+import desk_files as desk
 import guide_files
 REPORT = "SPECIES.md"
 OWN = {"plan.md", "draft.md", "investigation-plan.md", "investigation-draft.md", "context.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "requests.md", "investigation-petitions.md",
@@ -96,7 +97,7 @@ def load(folder):
 
 
 def recorded(rec, kind):
-    return {chains.now(l.split(" ", 2)[2]): l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l)}
+    return {chains.now(l.split(" ", 2)[2]): l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l) and not (kind == "file" and desk.is_desk(l.split(" ", 2)[2]))}      # an older version recorded README.md and the like: they aren't gone, they never were sources
 
 
 def section(doc, n):

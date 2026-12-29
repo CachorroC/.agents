@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import chain_files as chains
+import desk_files as desk
 import guide_files as guides
 import interview_files as interviews
 import petition_files as petitions
@@ -44,7 +45,7 @@ def split_draft(doc):
     body = STAMP.sub("\n", doc).rstrip() + "\n"
     if not m:
         return body, None, [], ""
-    rec = dict((chains.now(l[9:]), l[:8]) for l in m[0].splitlines() if re.match(r"[0-9a-f]{8} \S", l))
+    rec = dict((chains.now(l[9:]), l[:8]) for l in m[0].splitlines() if re.match(r"[0-9a-f]{8} \S", l) and not desk.is_desk(l[9:]))      # an older record may name them
     opened = re.search(r"^open: *(.*)$", m[0], re.M)
     text = re.search(r"^text: *(\w+)$", m[0], re.M)
     return body, rec, opened[1].split() if opened else [], text[1] if text else ""
@@ -153,11 +154,11 @@ def index(doc):
 
 
 def files(folder):
-    """Every file that counts: not the fact-check, POST.md, the petitions tracker, INTERVIEWS.md, FIELDWORK.md, SECOP.md, DATA.md, what investigation-data makes in data/, petitions not filed yet, or the copies in their anexos/"""
+    """Every file that counts: not the fact-check, POST.md, the petitions tracker, INTERVIEWS.md, FIELDWORK.md, SECOP.md, DATA.md, SPECIES.md, the working files of the root (README.md, AGENTS.md...), what investigation-data makes in data/, petitions not filed yet, or the copies in their anexos/"""
     unfiled, homes = petitions.state(folder, SKIP_DIRS)
     made = {interviews.report(folder), *guides.reports(folder).values()}
     ours = guides.made(folder)
-    every = [(p, rel) for p, rel in all_files(folder) if p not in made and rel not in ours and not posts.is_post(folder, rel)]
+    every = [(p, rel) for p, rel in all_files(folder) if p not in made and rel not in ours and not posts.is_post(folder, rel) and not desk.is_desk(rel)]
     originals = {sha(p) for p, rel in every if not petitions.is_annex(rel, homes)} if homes else set()
     for p, rel in every:
         if rel not in unfiled and not (petitions.is_annex(rel, homes) and sha(p) in originals):
@@ -250,7 +251,7 @@ def status(folder):
         print(f"SOURCES IN CONTEXT.md: {len(idx)}" + ("" if idx else "  (no source index found: was it written by hand?)"))
     print("\n".join(petitions.summary(folder)) or "PETITIONS.md: none")
     print("\n".join(interviews.summary(folder)) or "INTERVIEWS.md: none")
-    print("\n".join(guides.summary(folder)) or "FIELDWORK.md, SECOP.md, DATA.md: none")
+    print("\n".join(guides.summary(folder)) or "FIELDWORK.md, SECOP.md, DATA.md, SPECIES.md: none")
     inv = inventory(folder)
     print(f"FILES IN THE FOLDER AND ALL SUBFOLDERS: {sum(inv.values())} in {len(inv)} folders")
     for d, n in inv.items():

@@ -1,5 +1,5 @@
 """How the investigation skills read FIELDWORK.md (kept by investigation-fieldwork), SECOP.md (kept by investigation-secop), DATA.md (kept by investigation-data) and SPECIES.md (kept by species-check). Standard library only.
-The same file is in investigation-context, investigation-draft and investigation-factcheck.
+The same file is in every investigation skill that has scripts, except investigation-data.
 
 They are made from files that are in the folder: field notes and photos, contract documents and the copies in secop/, raw tables, plant lists and the copies in species/. They are guides to those files, never one more source.
 fieldwork/data/*.csv are the tables of FIELDWORK.md: useful to calculate, but the same evidence as the notes.

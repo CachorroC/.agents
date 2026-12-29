@@ -22,6 +22,7 @@ MAP = [PETITIONS, REPLIES, "media/fotos", "media/videos", "media/audios", "media
 TOP = {x.split("/")[0] for x in MAP}
 GUIDES = {f"{x}.md" for x in ("plan context petitions requests interviews fieldwork secop species data draft factcheck post publish "
                               "investigation-plan investigation-draft investigation-petitions investigation-factcheck claude agents readme todo").split()}
+MANUAL = "# How to work in this investigation"      # the AGENTS.md of investigation-plan: its paths are the map itself, not files that move
 SKIP = {"node_modules", "__pycache__", "__MACOSX"}
 OLD = {"media/fotos": "fotos foto fotografias photos imagenes", "media/videos": "videos video", "media/audios": "audios audio", "media/maps": "mapas maps",
        "notas": "notas propias|mis notas|notes", "interviews/transcripts": "transcripts transcripciones", PETITIONS: "derechos peticion|peticiones|petitions",
@@ -237,7 +238,7 @@ def codes(folder, paths):
     if interviews.report(folder):
         out[interviews.report(folder).name, "guide"] = interviews.code(folder)
     for p in paths:
-        out[p.name, "chain"] = h8(re.sub(r"<!-- investigation-\w+ record\b.*?-->", "", p.read_text("utf-8-sig", "replace"), flags=re.S))
+        out[p.name, "chain"] = h8(re.sub(r"<!-- (?:investigation-\w+|species-check) record\b.*?-->", "", p.read_text("utf-8-sig", "replace"), flags=re.S))
         out[p.name, "raw"] = h8(p.read_bytes())
     return out
 
@@ -295,6 +296,7 @@ def move(folder, listing, dry):
     if bad:
         sys.exit("NOTHING WAS MOVED. Correct the list:\n" + "\n".join("  - " + x for x in dict.fromkeys(bad)))
     root = [p for p in sorted(folder.iterdir()) if p.is_file() and not p.is_symlink() and p.name.lower() in GUIDES]
+    root = [p for p in root if not (p.name.lower() == "agents.md" and MANUAL in p.read_text("utf-8-sig", "replace"))]
     recipes = sorted((folder / "data/recipes").glob("*.py"))
     fix, changed = rewriter(files, dirs), {}
     for p in root + recipes:

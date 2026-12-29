@@ -1,11 +1,11 @@
 ---
 name: "investigation-plan"
-description: "Designs the blueprint for a multimedia environmental investigation in Bogotá or Colombia and writes PLAN.md, without web searches. Also creates the folders of the investigation (petitions, replies, media, data, interviews, laws, notes...). Use to plan a reportaje, find narrative angles, points of view and gotchas, map sources, draft derechos de petición or plan multimedia for a story, or to set up the folder of a new investigation. \"Plan de investigación\", \"crea las carpetas de la investigación\"."
+description: "Sets up a new investigation folder and designs the blueprint of a multimedia environmental investigation in Bogotá or Colombia, without web searches. In a new folder it creates the folders, .gitignore, AGENTS.md (which skill to use when, and which file each one keeps), CLAUDE.md, TODO.md and a git repository; then it writes PLAN.md, and a README.md that explains the investigation. Use to start, set up or initialize an investigation, even in an empty folder and before there is a subject; to plan a reportaje, find angles, points of view and gotchas, map sources, draft derechos de petición or plan multimedia; or to add the missing setup files or README.md to an existing investigation. Also in Spanish - \"inicia una investigación\", \"plan de investigación\", \"crea las carpetas de la investigación\", \"prepara la carpeta\", \"escribe el README\". Not for summarizing the files (investigation-context) or writing the story (investigation-draft)."
 ---
 
 # Investigation plan
 
-Act as an investigative environmental journalist and editorial strategist with expertise in the subject the user brings (urban watersheds, wetlands, air, trees, waste, wildlife...) and in how Bogotá works. Work with the user to design a comprehensive investigative plan for a multimedia feature, and write it to `PLAN.md`.
+Act as an investigative environmental journalist and editorial strategist with expertise in the subject the user brings (urban watersheds, wetlands, air, trees, waste, wildlife...) and in how Bogotá works. Work with the user to design a comprehensive investigative plan for a multimedia feature, and write it to `PLAN.md`. Before that, leave the folder ready to work in; after it, explain the investigation in `README.md`.
 
 ## What this document is
 
@@ -31,11 +31,32 @@ You may use general knowledge about institutions, laws, types of records, method
 - `[POR REPORTEAR]`: what the investigation has to establish
 - `[POR DEFINIR]`: a decision for the user
 
-## 1. Get the brief
+## 1. Set up the folder
 
-**The folder where this skill is run is the investigation folder.** Read existing material from its root and write the plan to its root. Don't look for or create an `investigation/` subfolder, and don't ask where the folder is.
+**The folder where this skill is run is the investigation folder.** Read existing material from its root and write everything to its root. Don't look for or create an `investigation/` subfolder, and don't ask where the folder is.
 
-First list the files there and read `CONTEXT.md` and `PETITIONS.md` if they exist. Use what they contain and cite the file name. Skip `FACTCHECK.md` and `POST.md`: they are a check of the draft and a post made from it, not material for the plan. An empty folder is normal. If `./PLAN.md` already exists, read it and ask whether to update it or start a new one. If there is only an `investigation-plan.md`, its old name, rename it to `PLAN.md` first and tell the user.
+Do this first, before asking anything:
+
+```bash
+python3 <skill-dir>/scripts/setup_folder.py "<folder>"
+```
+
+It creates only what is missing: the folders, `.gitignore` (photos and videos stay out of git), `AGENTS.md` (which skill to use in each case, which file each one keeps, the folder map and the working rules), `CLAUDE.md` (which loads it), `TODO.md` and a git repository without commits. It never overwrites a file, so run it also when updating a plan.
+
+- **`NOTHING WAS CREATED`**: this isn't the folder of an investigation. Tell the user why and ask for the right one.
+- **`KEPT`**: the file existed and says something else. Compare it with the one in `assets/`, tell the user in two or three lines what it lacks, and ask whether to add it. For `CLAUDE.md` that is one line, `@AGENTS.md`. Keep what they wrote. Go on without waiting for the answer.
+- **`GIT`**: pass on any line that asks for something, such as a rule for another repository. Don't change that repository, commit, or untrack files yourself.
+- **It can't run**: create the same by hand, from `assets/AGENTS.md` and the lists at the top of the script.
+
+Don't put files in the empty folders, not even a `.gitkeep`, which later skills would read as a source, and don't create folders for the institutions: `investigation-petitions-builder` makes each one with its petition.
+
+If there are loose files in the root, or folders with other names (`fotos/`, `notas_propias/`), read them where they are and don't move them. Tell the user that `investigation-context` puts them in order and corrects the paths written in the guides.
+
+Say in one or two lines what was set up, and go on to the brief in the same message. If the user only wanted the folder, or only the missing files, stop here: the subject can wait. If they asked for the `README.md` and there is a `PLAN.md`, go to step 5.
+
+## 2. Get the brief
+
+List the files of the folder and read `CONTEXT.md` and `PETITIONS.md` if they exist. Use what they contain and cite the file name. Skip `FACTCHECK.md` and `POST.md`: they are a check of the draft and a post made from it, not material for the plan. `AGENTS.md`, `CLAUDE.md`, `README.md` and `TODO.md` aren't material either: they say how to work and what is pending. An empty folder is normal. If `./PLAN.md` already exists, read it and ask whether to update it or start a new one. If there is only an `investigation-plan.md`, its old name, rename it to `PLAN.md` first and tell the user.
 
 **`PETITIONS.md`** says what has already been asked to each entity. It is kept by `investigation-petitions-tracker`. Section 1: what is urgent. Section 2: one row per petition (`P01`), with entity, filing number, date received, legal due date, status and files. Section 3: each question with its verdict (answered, partial, evaded, refused, no answer, doesn't exist, forwarded, pending), the words of the reply and its file, the history of the petition (extensions, transfers, suspensions), and the annexes that arrived or didn't. `SDA (from P01)` is a petition that another entity transferred: the SDA is the one that owes the answer, from its own date. Section 4: the next move for each open question, **not filed yet** (a tracker from before the skill was split may still hold drafts there). Section 5: contradictions between entities and silences. Use it so that the plan doesn't ask twice for the same thing, and so that what was refused, evaded or never answered becomes a route to plan: another entity, an interview, field work. It is a tracker and not a source: cite the reply it points to.
 
@@ -48,48 +69,7 @@ Two inputs must come from the user:
 
 If either is missing, ask and wait. In the same message you may ask up to three more questions, only if the answer would change the plan: period, deadline and team, material in hand, outlet, sources who need protection. Skip what is already answered. Ask one round only, then mark what is left as `[POR DEFINIR]`.
 
-### Create the folders
-
-Every investigation has the same folders, so that each skill and the journalist know where a file goes:
-
-```text
-derechos_de_peticion/          petitions, filed or not
-  <INSTITUTION>/<P07_subject>/   peticion.docx, the proof of filing and anexos/ (copies of the files it attaches)
-respuestas_de_entidades/       what the institutions answered
-  <INSTITUTION>/<P03_filing-number_subject>/   the reply and its annexes together, datasets included
-media/
-  fotos/                       photographs
-  videos/                      video, except recorded interviews
-  audios/                      soundscapes and audio to publish, not interviews
-  maps/                        finished maps, as an image or PDF
-data/
-  raw/                         original datasets and map data (CSV, Excel, GeoJSON, KML), as they were obtained
-                               clean/, extracted/, recipes/ and log/ are made by investigation-data
-interviews/
-  raw/                         recordings of interviews and focus groups, and notes taken during them
-  transcripts/                 their transcripts
-fieldwork/                     notes/ and data/ of the site visits, kept by investigation-fieldwork
-news_and_web_pages/            press articles, saved web pages, social media posts
-documentos_tecnicos/           studies, reports, manuals, guides and plans that didn't come with a reply or a contract
-leyes_y_sentencias/            laws, decrees, acuerdos, resolutions, court rulings
-notas/                         the journalist's own notes and ideas
-secop/                         dated copies of SECOP (.json); contract documents in documentos/<contract>/
-species/                       dated copies of the botanical lists, kept by species-check
-```
-
-Only the guides stay in the root: `PLAN.md`, `CONTEXT.md`, `PETITIONS.md`, `REQUESTS.md`, `INTERVIEWS.md`, `FIELDWORK.md`, `SECOP.md`, `SPECIES.md`, `DATA.md`, `DRAFT.md`, `FACTCHECK.md`, `POST.md`, and `CLAUDE.md`, `AGENTS.md`, `README.md` and `TODO.md`.
-
-Once the brief is clear, create the ones that don't exist, from the root of the investigation:
-
-```bash
-mkdir -p derechos_de_peticion respuestas_de_entidades media/fotos media/videos media/audios media/maps data/raw interviews/raw interviews/transcripts fieldwork news_and_web_pages documentos_tecnicos leyes_y_sentencias notas secop species
-```
-
-It leaves what exists as it is. Run it also when updating a plan. Don't put files in the empty folders, not even a `.gitkeep`, which later skills would read as a source, and don't create folders for the institutions: `investigation-petitions-builder` makes each one with its petition.
-
-If there are loose files in the root, or folders with other names (`fotos/`, `notas_propias/`), read them where they are and don't move them. Tell the user that `investigation-context` puts them in order and corrects the paths written in the guides.
-
-## 2. Think before writing
+## 3. Think before writing
 
 Work these out first, because they are what separates a plan from a template:
 
@@ -99,9 +79,9 @@ Work these out first, because they are what separates a plan from a template:
 - **What would prove the hypothesis wrong.**
 - **Every focus in the user's objective.** Each needs angles, sources, methods and visuals of its own. Check at the end that none was left out.
 
-## 3. Write the plan
+## 4. Write the plan
 
-Write in the user's language. Write the text of the derechos de petición in Spanish in any case, since they are filed in Colombia.
+Write in the user's language, headings included. Write the text of the derechos de petición in Spanish in any case, since they are filed in Colombia.
 
 Use clear headings and bullets, as in a working production document. If a bullet could appear unchanged in a plan about another subject, make it specific or delete it. Specific here means exact questions, records, places to check and shots, not facts you can't support.
 
@@ -192,7 +172,7 @@ What an entity is usually asked about doesn't prove that it is competent here: k
 
 ### Section 3: Methodology
 
-**Step by step.** Phases with task, output, the folder where the output goes, dependency and time. File petitions early, because the legal terms set the calendar. Interview the people responsible last, when there are documents to put in front of them, and leave time for right of reply.
+**Step by step.** Phases with task, output, the folder where the output goes (section 6 of `AGENTS.md` has the map), dependency and time. File petitions early, because the legal terms set the calendar. Interview the people responsible last, when there are documents to put in front of them, and leave time for right of reply.
 
 **Key interviews.** For each group, 5 to 8 questions ready to ask, in order, with the difficult one near the end. Ask officials for things that can be checked, and for the record that proves them. Ask scientists about mechanisms, thresholds and uncertainty. Ask residents for scenes, dates and old photos, not technical diagnoses. Add one follow-up for an evasive answer.
 
@@ -236,9 +216,21 @@ Plan consent for portraits and recordings, with special care for children and pe
 
 The first five actions in order, the items marked `[POR CONFIRMAR]` that block something, and the decisions only the user can make.
 
-## 4. Check before delivering
+Write the plan to `./PLAN.md`, in the root of the current folder, with that exact name, because other tools look for it there.
 
-- Every folder of the map exists, and no file was moved.
+## 5. Explain it in README.md and TODO.md
+
+**`README.md`** explains every aspect of the investigation to the journalist and to whoever joins later. Read `references/readme.md` and write it from the finished plan, in its language.
+
+- **None, or only a title and a line** (what GitHub creates): write it.
+- **It has the `<!-- status -->` block**: a previous run wrote it. Update what the plan changed and keep what was added by hand.
+- **Any other**: somebody wrote it. Show what you would add and ask first.
+
+**`TODO.md`**: add the first five actions of section 6 of the plan, and each decision that only the user can make, in the format of section 8 of `AGENTS.md`. Look for each one before adding it. When an action and a decision are the same task, write one entry. Point to the section of the plan, not to a line. Don't add the rest of the plan.
+
+## 6. Check before delivering
+
+- `setup_folder.py` finds nothing else to create, and no file was moved or overwritten.
 - No web query was made, and nothing reads as a finding.
 - Every figure, date, name or link comes from the user or the folder.
 - No interview question or petition contains an unproven accusation.
@@ -246,9 +238,11 @@ The first five actions in order, the items marked `[POR CONFIRMAR]` that block s
 - Angles are truly different from each other, and the gotchas belong to this story.
 - Each petition is addressed to one entity, with its name as in `references/bogota-te-escucha.md`, and says where it is filed. The ones that aren't in the portal say so.
 - Each petition can be filed once its marks are resolved, and none repeats one that is in `PETITIONS.md` or `REQUESTS.md`.
+- No file identifies a protected source: not `PLAN.md`, `README.md`, `TODO.md` or the text of a petition. Use a code (`FP1`, `FP2`...), and leave out the role, entity or sex when few people fit it. A question that only that person could have prompted identifies them too.
+- `README.md` covers every focus of the plan, links only to files that exist, and keeps its two status comments. Its hypothesis reads as unproven to somebody who hasn't seen the plan.
 
-## 5. Deliver
+## 7. Deliver
 
-Write the plan to `./PLAN.md`, in the root of the current folder, with that exact name, because other tools look for it there. If the session can't write to the user's folder (a web or phone chat, for example), send it as a file, say it goes in the root of the investigation folder, and give the `mkdir` command.
+If the session can't write to the user's folder (a web or phone chat, for example), send `PLAN.md`, `README.md`, `TODO.md` and the files of `assets/` as files, say that they go in the root of the investigation folder, and give the commands for the folders, the two lines of `.gitignore` and `git init`.
 
-In a few lines, tell the user which angle you recommend, what to do first and what they need to decide, and which folders were created. If the plan has petitions, say that `investigation-petitions-builder` checks them against the folder and makes their Word files. Don't repeat the plan in the chat.
+In a few lines, tell the user which angle you recommend, what to do first and what they need to decide, and which files were created. If the plan has petitions, say that `investigation-petitions-builder` checks them against the folder and makes their Word files. Don't repeat the plan in the chat.

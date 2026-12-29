@@ -5,6 +5,7 @@ from pathlib import Path
 
 import guide_files
 import petition_files
+import desk_files as desk
 import post_files as posts
 
 HERE = Path(__file__).resolve().parent
@@ -162,7 +163,7 @@ def load(folder, name):
 
 
 def recorded(rec, kind):
-    return {l.split(" ", 2)[2]: l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l)}
+    return {l.split(" ", 2)[2]: l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l) and not (kind == "file" and desk.is_desk(l.split(" ", 2)[2]))}      # an older version recorded README.md and the like: they aren't gone, they never were sources
 
 
 def compare(now, was):
@@ -250,7 +251,7 @@ def scan(folder, work, ocr=False):
 
 def unread(m):
     """What has no text yet, or was skipped and isn't one of our own files"""
-    known = ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "draft of the story", "petitions tracker", "copy of an annex", posts.KIND)
+    known = ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "draft of the story", "petitions tracker", "copy of an annex", posts.KIND, desk.KIND)
     return [s["path"] for s in evidence(m) if s["status"] != "ok"] + [f"{x} ({k})" for x, k in m["skipped"] if k not in known]
 
 

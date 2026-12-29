@@ -16,15 +16,16 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import chain_files as chains
+import desk_files as desk
 import post_files as posts
 import guide_files
 from folder_tools import kind_of
 
 REPORT = "INTERVIEWS.md"
 CHAIN = {"plan.md", "draft.md", "investigation-plan.md", "investigation-draft.md", "context.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "requests.md", "investigation-petitions.md",
-         "secop.md", "fieldwork.md"}                    # they say what is missing; never what somebody said
+         "secop.md", "fieldwork.md", "species.md"}                    # they say what is missing; never what somebody said
 RECORD = re.compile(r"\n*<!-- investigation-interviews record\b.*?-->\s*", re.S)
-RECORD_ANY = re.compile(r"<!-- investigation-\w+ record\b.*?-->", re.S)
+RECORD_ANY = re.compile(r"<!-- (?:investigation-\w+|species-check) record\b.*?-->", re.S)
 SOUND = ("mp3", "wav", "m4a", "aac", "ogg", "opus", "flac", "wma", "aiff", "mp4", "mov", "avi", "mkv", "webm", "m4v", "mts", "3gp")
 QUOTE = re.compile(r"“([^”]+)”|«([^»]+)»")
 MARK = re.compile(r"\[(?:FALTA|MISSING|POR CONFIRMAR|TO CONFIRM|POR DEFINIR|TO DEFINE)[^\]]*\]", re.I)
@@ -286,13 +287,13 @@ def load(folder):
 
 
 def recorded(rec, kind):
-    return {chains.now(l.split(" ", 2)[2]): l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l)}
+    return {chains.now(l.split(" ", 2)[2]): l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l) and not (kind == "file" and desk.is_desk(l.split(" ", 2)[2]))}      # an older version recorded README.md and the like: they aren't gone, they never were sources
 
 
 def before(folder, rec):
     """The sources of the last run. An older version may have recorded DATA.md or its files as sources: they aren't gone, they never were"""
     skip = not_sources(folder)
-    return {x: h for x, h in recorded(rec, "file").items() if x not in skip}
+    return {x: h for x, h in recorded(rec, "file").items() if x not in skip and x.lower() not in CHAIN}
 
 
 def compare(now, was):
@@ -468,7 +469,7 @@ def prepare(a):
     if others:
         print("\nOTHER FILES (they may answer a gap or contradict a source): " + "; ".join(others))
     bad = [s["path"] for s in src if s["status"] != "ok"] + [f"{x} ({k})" for x, k in m["skipped"]
-           if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
+           if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND, desk.KIND)]
     if bad:
         print("\nNO TEXT YET (rerun with --ocr or look at the pages): " + "; ".join(bad))
     known = recorded(rec, "lead")

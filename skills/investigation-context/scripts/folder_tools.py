@@ -18,6 +18,7 @@ import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import chain_files as chains
+import desk_files as desk
 import guide_files as guides
 import interview_files as interviews
 import petition_files as petitions
@@ -26,10 +27,9 @@ import post_files as posts
 csv.field_size_limit(2**31 - 1)
 
 STORY = "draft of the story"
-AGENTS = "instructions for agents"
 SKIP_DIRS = {"node_modules", "__pycache__", "__MACOSX", ".git", ".svn", ".claude", ".obsidian", ".ipynb_checkpoints"}
 QUIET = {"media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder",
-         "petitions tracker", "petition not filed yet", "copy of an annex", interviews.KIND, guides.KIND, posts.KIND, STORY, AGENTS}  # skipped by design; the rest must be named in CONTEXT.md
+         "petitions tracker", "petition not filed yet", "copy of an annex", interviews.KIND, guides.KIND, posts.KIND, desk.KIND, STORY}  # skipped by design; the rest must be named in CONTEXT.md
 MAX_UNPACK = 2 * 10**9
 MEDIA = {"jpg","jpeg","png","gif","webp","bmp","tif","tiff","heic","svg","psd","ai","raw","cr2","nef","dng",
          "mp3","wav","m4a","aac","ogg","opus","flac","wma","aiff","mp4","mov","avi","mkv","webm","m4v","mts","3gp"}
@@ -638,9 +638,9 @@ def walk(folder, work, drafts=False):
     made = {p.name for p in guides.reports(folder).values()} | guides.made(folder)
     skipped += [(rel, guides.KIND) for rel, *_ in docs if rel in made]
     docs = [x for x in docs if x[0] not in made]
-    skipped += [(rel, AGENTS) for rel, *_ in docs if rel.lower() in ("claude.md", "agents.md")]      # only in the root: they tell agents how to work here, they aren't evidence
-    docs = [x for x in docs if x[0].lower() not in ("claude.md", "agents.md")]
     skipped += [(rel, STORY) for rel, *_ in docs if rel.lower() in ("draft.md", "investigation-draft.md")]      # written from the sources: indexed, the story would back itself
+    skipped += [(rel, desk.KIND) for rel, *_ in docs if desk.is_desk(rel)]      # README.md, AGENTS.md, CLAUDE.md, TODO.md of the root
+    docs = [x for x in docs if not desk.is_desk(x[0])]
     skipped += [(rel, posts.KIND) for rel, *_ in docs if posts.is_post(folder, rel)]      # made from the draft
     docs = [x for x in docs if not posts.is_post(folder, x[0]) and x[0].lower() not in ("draft.md", "investigation-draft.md")]
     unfiled, homes = petitions.state(folder, SKIP_DIRS)
@@ -822,13 +822,15 @@ def scan(a):
     if removed:
         print("\nREMOVED FROM FOLDER: " + ", ".join(f"{r['id']} {r['path']}" for r in removed))
         for r in removed:
+            if desk.is_desk(r["path"]) and (folder / r["path"]).is_file():
+                print(f"  {r['id']} is still in the folder, but it is a working file and was never a source: cite the original wherever {r['id']} was cited, and drop its row")
             if posts.is_post(folder, r["path"]):
                 print(f"  {r['id']} is still in the folder, but it is made from the draft and was never a source: cite the original wherever {r['id']} was cited, and drop its row")
             if r["path"] in {p.name for p in guides.reports(folder).values()} | guides.made(folder) or guide and r["path"].lower() == interviews.NAME.lower():
                 print(f"  {r['id']} is still in the folder, but it was never a source: cite the {'transcript' if r['path'].lower() == interviews.NAME.lower() else 'file it was made from'} wherever {r['id']} was cited, and drop its row")
     if skipped:
         print(f"\nNOT READ ({len(skipped)}): " + ", ".join(f"{n} {k}" for k, n in Counter(k for _, k in skipped).items()))
-        for r, k in [x for x in skipped if x[1] not in ("media", "binary", "lockfile", "fact-check report", "petitions tracker", "copy of an annex", interviews.KIND, guides.KIND, posts.KIND, STORY, AGENTS)]:
+        for r, k in [x for x in skipped if x[1] not in ("media", "binary", "lockfile", "fact-check report", "petitions tracker", "copy of an annex", interviews.KIND, guides.KIND, posts.KIND, desk.KIND, STORY)]:
             print(f"  {k}: {r}")
 
 

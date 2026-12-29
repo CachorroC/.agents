@@ -18,6 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import chain_files as chains
+import desk_files as desk
 import post_files as posts
 import guide_files
 from folder_tools import kind_of
@@ -26,7 +27,7 @@ REPORT = "FIELDWORK.md"
 DATA = "fieldwork/data"
 CSVS = ("visits", "records", "photos")
 CHAIN = {"plan.md", "draft.md", "investigation-plan.md", "investigation-draft.md", "context.md", "factcheck.md", "investigation-factcheck.md", "petitions.md", "requests.md", "investigation-petitions.md",
-         "secop.md", "interviews.md"}  # may ask for fieldwork, never field data. Two of them have an old and a new name
+         "secop.md", "interviews.md", "species.md"}  # may ask for fieldwork, never field data. Two of them have an old and a new name
 TODO = re.compile(r"(?i)(?:^|[^a-z])(?:pendientes?|tareas?|tasks?|to-?do)(?:[^a-z].*)?\.(?:md|txt)$")      # lists of tasks the user keeps by hand
 ASKS = re.compile(r"(?i)\b(?:(?:trabajo|salida|verificaci[oó]n|visita) (?:de|en) (?:campo|terreno)|en (?:campo|terreno)|visita(?:r|s)?|recorrer|recorridos?|a pie|puntos? fijos?|"
                   r"georreferenci\w+|muestreos?|transectos?|conteos?|aforos?|medir|mediciones?|monitoreos?|encuestar|field\s?work|on (?:the ground|foot|site)|site visits?|visit|walk|transects?|measure|count)\b")
@@ -139,7 +140,7 @@ def chain(folder):
     return {p.name: h8(RECORD_ANY.sub("", p.read_text("utf-8-sig"))) for p in sorted(folder.iterdir()) if p.is_file() and (p.name.lower() in CHAIN or p == data_guide(folder))}
 
 
-RECORD_ANY = re.compile(r"<!-- investigation-\w+ record\b.*?-->", re.S)
+RECORD_ANY = re.compile(r"<!-- (?:investigation-\w+|species-check) record\b.*?-->", re.S)
 
 
 def requests(folder):
@@ -236,13 +237,13 @@ def load(folder):
 
 
 def recorded(rec, kind):
-    return {chains.now(l.split(" ", 2)[2]): l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l)}
+    return {chains.now(l.split(" ", 2)[2]): l.split(" ", 2)[1] for l in rec.splitlines() if re.match(rf"{kind} \S+ \S", l) and not (kind == "file" and desk.is_desk(l.split(" ", 2)[2]))}      # an older version recorded README.md and the like: they aren't gone, they never were sources
 
 
 def before(folder, rec):
     """The sources of the last run. An older version may have recorded DATA.md or its files as sources: they aren't gone, they never were"""
     skip = not_sources(folder)
-    return {x: h for x, h in recorded(rec, "file").items() if x not in skip}
+    return {x: h for x, h in recorded(rec, "file").items() if x not in skip and x.lower() not in CHAIN}
 
 
 def compare(now, was):
@@ -573,7 +574,7 @@ def prepare(a):
         if rest:
             print("- audio, video and others: " + "; ".join(rest[:20]))
     bad = [s["path"] for s in src if s["status"] != "ok"] + [f"{x} ({k})" for x, k in m["skipped"]
-           if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND)]
+           if k not in ("media", "binary", "lockfile", "existing CONTEXT.md", "fact-check report", "software folder", "petitions tracker", "petition not filed yet", "copy of an annex", posts.KIND, desk.KIND)]
     if bad:
         print("\nNO TEXT YET (rerun with --ocr or look at the pages): " + "; ".join(bad))
     want, known = requests(folder), recorded(rec, "ask")
