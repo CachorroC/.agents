@@ -255,6 +255,14 @@ python3 <skill-dir>/scripts/tracker_tools.py arrange "<folder>" --proof "derecho
 python3 <skill-dir>/scripts/tracker_tools.py todo "<folder>"
 ```
 
+Each line follows this pattern, which the file also explains under «Cómo se escribe cada petición»:
+
+```markdown
+- [ ] **<Entidad> · <ID> — <tema>** (`<entidad>/<ID>_nueva_<tema>/`, <N anexos | sin anexos>). <Notas>
+```
+
+**Every new filing must end up in the list**, with its `P##`, its box ticked and its radicado. The list is built from the folders of `derechos_de_peticion/`: if a petition filed now has no folder there, ask the user for the letter as it was filed, save it in `<entidad>/<P##_nueva_tema>/` (or `<P##_sigue-P##_tema>`) and run `todo` again. Older petitions known only by their reply stay out of it.
+
 It takes everything from `PETITIONS.md`: ticks what was filed, writes the radicado and `falta la constancia`, and adds one note:
 
 | In `PETITIONS.md` | Note in the list |

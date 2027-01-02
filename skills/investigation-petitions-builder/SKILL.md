@@ -84,7 +84,7 @@ If the user or the plan names an entity that doesn't seem right, say so and prop
 
 ## 4. Write the questions
 
-Read `references/questions.md` before writing the first one, and `references/drafts.md` for the format. In short: each question asks for one document or dataset that exists or should, with period, place, fields and format, so that a reply either has it or visibly doesn't. Always in Spanish.
+Read `references/questions.md` before writing the first one, and `references/drafts.md` for the format. In short: each question asks for one document or dataset that exists or should, with period, place, fields and format, so that a reply either has it or visibly doesn't. Always in Spanish. For each entity that will have a petition, make sure to include the todo task inside `derechos_de_peticion/TODO.md`, create it if it didn't exist and use 
 
 **Letters of the tracker** (`M01`: follow-up, insistencia, requerimiento...): use the models A to E of `references/drafts.md` and the remedies of `references/legal.md`. Read the petition and the reply themselves, not only the tracker's summary, and quote from them. If on reading them you think the tracker's verdict is unfair to the entity, or the remedy is the wrong one, tell the user before drafting.
 
@@ -176,6 +176,14 @@ For a new version of a letter that exists, the user deletes or renames the old f
 python3 <skill-dir>/scripts/request_tools.py todo "<folder>"
 ```
 
+Each line follows this pattern, which the file also explains under «Cómo se escribe cada petición»:
+
+```markdown
+- [ ] **<Entidad> · <ID> — <tema>** (`<entidad>/<ID>_nueva_<tema>/`, <N anexos | sin anexos>). <Notas>
+```
+
+- **Every new letter must be in the list before the run ends.** `docx` adds the ones it makes; if a letter got to `derechos_de_peticion/` another way, run `todo`. Don't write the line by hand: only the subject and extra notes are written by hand.
+- `ID` is `D##` until the letter is filed, and then the `P##` of `PETITIONS.md`. The folder says `sigue-P##` instead of `nueva` when it follows another petition.
 - It lists the letters that exist. Drafts waiting for approval aren't there, because there is nothing to file.
 - When it says that a subject comes from the folder name, edit that line: the subject in a few words, with its accents. The script respects what is written by hand.
 - **Never tick or untick a box.** A tick means *filed*: the journalist puts it, or the tracker does. If `todo` says that one is ticked and `PETITIONS.md` doesn't have it, offer to run `investigation-petitions-tracker`.

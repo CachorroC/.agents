@@ -22,6 +22,16 @@ NAMES = """## Cómo se nombran las carpetas
 - `nueva`: tema nuevo. `sigue-P03`: la propia carta dice que continúa la petición P03.
 - Dentro de cada carpeta: `peticion.docx`, `peticion.pdf`, `constancia-<radicado>.png` y `anexos/`.
 - La respuesta va en `respuestas_de_entidades/entidad/P##_<radicado>_tema/`. Ese radicado es el de la petición, no el de la respuesta."""
+# The example starts with backticks so that LINE never takes it for a petition
+ITEMS = """## Cómo se escribe cada petición
+
+``- [ ] **Entidad · ID — tema** (`entidad/ID_nueva_tema/`, N anexos). Notas``
+
+- Casilla: `[ ]` sin radicar, `[X]` radicada.
+- `ID`: `D##` mientras es borrador; `P##`, el de `PETITIONS.md`, al radicarse. Son series distintas: `D13` y `P13` no son la misma carta.
+- `tema`: en pocas palabras y con tildes.
+- Anexos: `1 anexo`, `N anexos` o `sin anexos`.
+- Notas, si aplican: `Sigue a P03`, `Radicado <número>`, `Falta la constancia` y lo que respondió la entidad."""
 FOLDER = re.compile(r"(P\d{2,}|D\d+)_(?:(?:nueva|sigue((?:-P\d{2,})+))(?:_|$))?(.*)")
 LINE = re.compile(r"- \[([ xX])\] \*\*(.+?)\*\* \(`([^`]+)`(?:, ([^)]*))?\)\.?[ \t]*(.*)")
 HEAD = re.compile(r"Seguimiento de \*\*\d+ derechos? de petición\*\*[^\n:]*: (?:\*\*)?(\d+)[^\n]*?radicados?(?:\*\*)? y (?:\*\*)?(\d+) sin radicar(?:\*\*)?(?P<more> \([^)\n]*\))?\.?|Todavía no hay cartas escritas\.")
@@ -134,11 +144,11 @@ def tail(x, old, new):
     return old if text.rstrip(".") == old.strip().rstrip(".") else text
 
 
-def line(x, old=None, several=False):
+def line(x, old=None, subject=False):
     box, label, _, inside, rest = LINE.fullmatch(old).groups() if old else (" ", f"{entity(x)} · {x['id']}", "", None, "")
     if old:
         label = re.sub(r"(?<=· )[PD]\d+\b", x["id"], label, count=1) if re.search(r"· [PD]\d+\b", label) else f"{label} · {x['id']}"
-    if several and "—" not in label and x["slug"]:
+    if subject and "—" not in label and x["slug"]:
         label += f" — {x['slug']}"
     n = x["annexes"]
     count = f"{n} anexo{'s' * (n != 1)}" if n else "sin anexos"
@@ -178,7 +188,14 @@ def build(folder):
     old = read(folder / FILE) if (folder / FILE).is_file() else None
     xs, odd = letters(folder)
     ch, warn = [], [f"{x}: its name has no number, so it isn't in the list" for x in odd]
-    t = old if old is not None else f"# TODO — Radicación de derechos de petición ({title(folder)})\n\n{header(0, 0)} Los plazos y las respuestas están en `PETITIONS.md`.\n\n{NAMES}{earlier(folder, xs)}\n"
+    t = old if old is not None else f"# TODO — Radicación de derechos de petición ({title(folder)})\n\n{header(0, 0)} Los plazos y las respuestas están en `PETITIONS.md`.\n\n{NAMES}{earlier(folder, xs)}\n\n{ITEMS}\n"
+    heading = lambda s: re.search(rf"^{re.escape(s.splitlines()[0])}[ \t]*$", t, re.M)
+    if not heading(ITEMS):                          # a list made before this section existed. If it is there, it is the journalist's
+        a = heading(NAMES)
+        nxt = re.compile(r"^## ", re.M).search(t, a.end() if a else 0)
+        i = nxt.start() if nxt else len(t)
+        t = f"{t[:i].rstrip()}\n\n{ITEMS}\n\n{t[i:]}"
+        ch.append(f"section added: «{ITEMS.splitlines()[0][3:]}»")
     # blocks: each line of the file, and the items together with what is indented under them
     blocks = []
     for l in t.rstrip("\n").split("\n"):
@@ -220,9 +237,9 @@ def build(folder):
         i = at.get(x["path"])
         want = SEVERAL if x["inst"] in several else LOCAL if local(x["inst"]) else OTHERS
         if i is None:
-            put[want].append((x["inst"], line(x, None, want == SEVERAL)))
+            put[want].append((x["inst"], line(x, None, True)))
             ch.append(f"{x['id']} added: {x['path']}")
-            if want == SEVERAL:
+            if x["slug"]:
                 warn.append(f"{x['id']}: its subject comes from the folder, '{x['slug']}'. Write it properly, with accents")
             continue
         was = first(blocks[i])
